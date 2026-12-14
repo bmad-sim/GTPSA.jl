@@ -6293,8 +6293,38 @@ end
   @test promote_type(Union{Float64,CT}, T) == CT
   @test promote_type(Union{Float64,ComplexF64}, T) == CT
   @test promote_type(ComplexF64, T) == CT
+  # inferred, also for the TempTPS of @FastGTPSA
+  TT = GTPSA.TempTPS{Float64,GTPSA.Dynamic}
+  CTT = GTPSA.TempTPS{ComplexF64,GTPSA.Dynamic}
+  @test @inferred(promote_type(Union{Float64,T}, T)) == T
+  @test @inferred(promote_type(T, Union{Float64,Float32,T})) == T
+  @test @inferred(promote_type(Union{Float64,CT}, T)) == CT
+  @test @inferred(promote_type(Union{Float64,ComplexF64}, T)) == CT
+  @test @inferred(promote_type(Union{Float32,ComplexF32}, TT)) == CTT
+  @test @inferred(promote_type(Union{Float64,ComplexF64}, TT)) == CTT
   d = Descriptor(2, 2)
   x = vars(d)
   @test eltype(promote(1.0, x[1])) == T
   @test eltype([Union{Float64,T}[1.0, x[1]]; x[2]]) == T
+end
+@testset "Dynamic: Descriptor orders with parameters" begin
+  # mo is the total order and the parameters cross terms are kept up to po (the C library
+  # defaults since MAD-NG Nov 2026 differ: mo the vars order, total mo+po, no cross terms)
+  d = Descriptor(2, 3, 2, 2)
+  ds = unsafe_load(d.desc)
+  @test (ds.mo, ds.po, ds.vo, ds.ko) == (3, 2, 3, 2)
+  @test GTPSA.numcoefs(TPS64(use=d)) == 31
+  x = vars(d)
+  k = params(d)
+  @test normTPS(k[1]*k[2]) == 1
+  @test normTPS(x[1]*k[1]*k[2]) == 1
+  @test normTPS(x[1]^2*k[1]*k[2]) == 0
+  @test normTPS(k[1]^2*k[2]) == 0
+  @test normTPS(x[1]^3) == 1
+  d = Descriptor([2, 2], 2, [3], 1)
+  ds = unsafe_load(d.desc)
+  @test (ds.mo, ds.po) == (3, 3)
+  @test GTPSA.numcoefs(TPS64(use=d)) == 18
+  @test_throws ErrorException Descriptor(2, 2, 1, 3)
+  @test_throws ErrorException Descriptor([2, 2], 2, [1], 3)
 end

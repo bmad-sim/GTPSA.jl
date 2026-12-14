@@ -38,7 +38,8 @@ function Descriptor(vos::Vector{<:Integer}, mo::Integer)::Descriptor
   np = 0
   po = 0
   no = vos
-  d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(mo), Cint(np), UInt8(po), convert(Vector{Cuchar}, no)))
+  d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(mo), Cint(np), UInt8(po), 0x0, 0x0,
+                                 convert(Vector{Cuchar}, no)))
   GTPSA.desc_current = d
   return d
 end
@@ -57,7 +58,10 @@ the parameters part of a monomial is `po`.
 - `po` -- Truncation order of the parameters part of a monomial
 """
 function Descriptor(nv::Integer, mo::Integer, np::Integer, po::Integer)::Descriptor
-  d = Descriptor(mad_desc_newvp(Cint(nv), UInt8(mo), Cint(np), UInt8(po)))
+  # mo is the total order, and the parameters cross terms are kept up to po
+  np > 0 && max(po,1) > max(mo,1) && error("Invalid parameters maximum order: po > mo")
+  d = Descriptor(mad_desc_newvp(Cint(nv), UInt8(mo), Cint(np), UInt8(po), UInt8(po),
+                                UInt8(max(mo,1))))
   GTPSA.desc_current = d
   return d
 end
@@ -81,7 +85,12 @@ function Descriptor(vos::Vector{<:Integer}, mo::Integer, pos::Vector{<:Integer},
   nv = length(vos)
   np = length(pos)
   no = vcat(vos,pos)
-  d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(mo), Cint(np), UInt8(po), convert(Vector{Cuchar}, no)))
+  # mo is the total order, and the parameters cross terms are kept up to po
+  mo = max(mo, maximum(no; init=0))
+  po = max(po, maximum(pos; init=0))
+  np > 0 && max(po,1) > max(mo,1) && error("Invalid parameters maximum order: po > mo")
+  d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(mo), Cint(np), UInt8(po), UInt8(po), UInt8(mo),
+                                 convert(Vector{Cuchar}, no)))
   GTPSA.desc_current = d
   return d
 end

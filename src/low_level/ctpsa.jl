@@ -2910,6 +2910,31 @@ function mad_ctpsa_logpb!(na::Cint, ma, mb, mc)
   end
 end
 
+
+"""
+    mad_ctpsa_bchpb!(na::Cint, ma, mb, mc, n::Cint)
+
+Computes the vector field `mc` such that `exp(:mc:) = exp(:ma:) exp(:mb:)` with the 
+Baker-Campbell-Hausdorff formula, keeping up to `n` nested Poisson brackets (`0 <= n <= 3`).
+
+### Input
+- `na` -- Length of `ma` and `mb`
+- `ma` -- Vector of TPSA `ma`
+- `mb` -- Vector of TPSA `mb`
+- `n`  -- Number of nested Poisson brackets, `0 <= n <= 3`
+
+### Output
+- `mc` -- Destination vector of TPSA `mc`
+"""
+function mad_ctpsa_bchpb!(na::Cint, ma, mb, mc, n::Cint)
+  eltype(ma) <: ComplexTPS || error("ma must have eltype <: ComplexTPS !")
+  eltype(mb) <: ComplexTPS || error("mb must have eltype <: ComplexTPS !")
+  eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
+  GC.@preserve ma mb mc begin
+  @ccall MAD_TPSA.mad_ctpsa_bchpb(na::Cint, ma::Ptr{TPS{ComplexF64}}, mb::Ptr{TPS{ComplexF64}}, mc::Ptr{TPS{ComplexF64}}, n::Cint)::Cvoid
+  end
+end
+
 """
     mad_ctpsa_mord(na::Cint, ma, hi::Bool)::Cuchar
 

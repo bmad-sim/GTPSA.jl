@@ -2081,6 +2081,31 @@ end
 
 
 """
+    mad_tpsa_bchpb!(na::Cint, ma, mb, mc, n::Cint)
+
+Computes the vector field `mc` such that `exp(:mc:) = exp(:ma:) exp(:mb:)` with the 
+Baker-Campbell-Hausdorff formula, keeping up to `n` nested Poisson brackets (`0 <= n <= 3`).
+
+### Input
+- `na` -- Length of `ma` and `mb`
+- `ma` -- Vector of TPSA `ma`
+- `mb` -- Vector of TPSA `mb`
+- `n`  -- Number of nested Poisson brackets, `0 <= n <= 3`
+
+### Output
+- `mc` -- Destination vector of TPSA `mc`
+"""
+function mad_tpsa_bchpb!(na::Cint, ma, mb, mc, n::Cint)
+  eltype(ma) <: RealTPS || error("ma must have eltype <: RealTPS !")
+  eltype(mb) <: RealTPS || error("mb must have eltype <: RealTPS !")
+  eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
+  GC.@preserve ma mb mc begin
+  @ccall MAD_TPSA.mad_tpsa_bchpb(na::Cint, ma::Ptr{TPS{Float64}}, mb::Ptr{TPS{Float64}}, mc::Ptr{TPS{Float64}}, n::Cint)::Cvoid
+  end
+end
+
+
+"""
     mad_tpsa_mord(na::Cint, ma, hi::Bool)::Cuchar
 
 If `hi` is false, getting the maximum `mo` among all TPSAs in `ma`. 

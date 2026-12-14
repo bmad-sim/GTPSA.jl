@@ -226,6 +226,7 @@ GTPSA.mad_tpsa_liebra!
 GTPSA.mad_tpsa_log!
 GTPSA.mad_tpsa_logaxpsqrtbpcx2!
 GTPSA.mad_tpsa_logpb!
+GTPSA.mad_tpsa_bchpb!
 GTPSA.mad_tpsa_logxdy!
 GTPSA.mad_tpsa_maxord!
 GTPSA.mad_tpsa_mconv!
@@ -377,6 +378,7 @@ GTPSA.mad_ctpsa_log!
 GTPSA.mad_ctpsa_logaxpsqrtbpcx2!
 GTPSA.mad_ctpsa_logaxpsqrtbpcx2_r!
 GTPSA.mad_ctpsa_logpb!
+GTPSA.mad_ctpsa_bchpb!
 GTPSA.mad_ctpsa_logxdy!
 GTPSA.mad_ctpsa_maxord
 GTPSA.mad_ctpsa_mconv!
