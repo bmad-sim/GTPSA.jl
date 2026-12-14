@@ -559,7 +559,7 @@ end
 end
 
 @testset "Dynamic: Indexing" begin
-  d = Descriptor(3,10,2,10)
+  d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
   v = @vars(d,dynamic=true)
   p = @params(d,dynamic=true)
   tol = 1e-18
@@ -6276,8 +6276,8 @@ end
 end
 
 @testset "Multiple descriptors" begin
-  d2 = Descriptor(6,2,2,1)
-  d1 = Descriptor(6,1,2,1)
+  d2 = Descriptor(6, 2; np=2, po=1, to=2)
+  d1 = Descriptor(6, 1; np=2, po=1, to=1)
   p = params(d2)[1]
   p2 = TPS64(p)
   @test GTPSA.getdesc(p2) == GTPSA.getdesc(p)
@@ -6307,24 +6307,35 @@ end
   @test eltype(promote(1.0, x[1])) == T
   @test eltype([Union{Float64,T}[1.0, x[1]]; x[2]]) == T
 end
-@testset "Dynamic: Descriptor orders with parameters" begin
-  # mo is the total order and the parameters cross terms are kept up to po (the C library
-  # defaults since MAD-NG Nov 2026 differ: mo the vars order, total mo+po, no cross terms)
-  d = Descriptor(2, 3, 2, 2)
+@testset "Dynamic: Descriptor truncation orders" begin
+  # Number of monomials (x1^a1 x2^a2 k1^b1 k2^b2) satisfying the rules of the docstring
+  function nmonos(mo, po, ko, to, no)
+    count(Iterators.product((0:n for n in no)...)) do m
+      a, b = sum(m[1:2]), sum(m[3:4])
+      a <= mo && b <= po && (count(>(0), m[3:4]) < 2 || b <= ko) && a+b <= to
+    end
+  end
+  d = Descriptor(2, 3; np=2, po=2)
   ds = unsafe_load(d.desc)
-  @test (ds.mo, ds.po, ds.vo, ds.ko) == (3, 2, 3, 2)
-  @test GTPSA.numcoefs(TPS64(use=d)) == 31
+  @test (ds.vo, ds.po, ds.ko, ds.mo) == (3, 2, 1, 5)
+  @test GTPSA.numcoefs(TPS64(use=d)) == nmonos(3, 2, 1, 5, (3, 3, 2, 2))
   x = vars(d)
   k = params(d)
-  @test normTPS(k[1]*k[2]) == 1
-  @test normTPS(x[1]*k[1]*k[2]) == 1
-  @test normTPS(x[1]^2*k[1]*k[2]) == 0
-  @test normTPS(k[1]^2*k[2]) == 0
-  @test normTPS(x[1]^3) == 1
-  d = Descriptor([2, 2], 2, [3], 1)
+  @test normTPS(k[1]*k[2]) == 0
+  @test normTPS(k[1]^2) == 1
+  @test normTPS(x[1]^3*k[2]^2) == 1
+  @test normTPS(x[1]^3*k[1]*k[2]) == 0
+  d = Descriptor(2, 3; np=2, po=2, ko=2, to=3)
+  @test GTPSA.numcoefs(TPS64(use=d)) == nmonos(3, 2, 2, 3, (3, 3, 2, 2)) == 31
+  @test normTPS(params(d)[1]*params(d)[2]) == 1
+  d = Descriptor(2, 2; np=2, po=1, no=[1, 2, 3, 1])
   ds = unsafe_load(d.desc)
-  @test (ds.mo, ds.po) == (3, 3)
-  @test GTPSA.numcoefs(TPS64(use=d)) == 18
-  @test_throws ErrorException Descriptor(2, 2, 1, 3)
-  @test_throws ErrorException Descriptor([2, 2], 2, [1], 3)
+  @test (ds.vo, ds.po, ds.mo) == (2, 3, 5)
+  @test GTPSA.numcoefs(TPS64(use=d)) == nmonos(2, 3, 1, 5, (1, 2, 3, 1))
+  @test sprint(show, d) == "Descriptor(NV=2, MO=2, NP=2, PO=3, KO=1, NO=[ 1 2  4^1])"
+  @test sprint(show, Descriptor(2, 3; np=2, po=2, ko=2, to=3)) ==
+        "Descriptor(NV=2, MO=3, NP=2, PO=2, TO=3)"
+  @test_throws ErrorException Descriptor(2, 3; np=1, to=2)
+  @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 2])
+  @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 0, 1])
 end

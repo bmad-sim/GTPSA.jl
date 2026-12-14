@@ -18,7 +18,7 @@ m = mono(TPS{Float64|ComplexF64 [, GTPSA.Dynamic]} monomialindex [, use=(descrip
 ## Examples
 ```@repl desc6
 using GTPSA;  # hide
-d15 = Descriptor(3, 15, 2, 15); # 3 vars, 2 params, all to order 15
+d15 = Descriptor(3, 15; np=2, po=15, ko=15, to=15); # 3 vars, 2 params, all to order 15
 mono(1)
 mono(TPS64{d15}, 1)
 mono(ComplexTPS64{d15}, param=1)

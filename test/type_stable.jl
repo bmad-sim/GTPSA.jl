@@ -508,7 +508,7 @@ function type_stable_test()
   normTPS(angle(t) - atan(imag(t),real(t))) < tol
   normTPS(complex(t) - t) < tol
 
-  d = Descriptor(3,10,2,10)
+  d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
   v = @vars(d,dynamic=true)
   p = @params(d,dynamic=true)
   tol = 1e-18

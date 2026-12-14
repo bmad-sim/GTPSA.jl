@@ -287,7 +287,7 @@ equivalent to doing `t = (tpstype)(use=use); t[monomialindex] = 1`
 
 # Examples: Variable/Parameter Index:
 ```julia-repl
-julia> d = Descriptor(3,10,2,10);
+julia> d = Descriptor(3, 10; np=2, po=10, ko=10, to=10);
 
 julia> mono(1)
 TPS64{GTPSA.Dynamic}:
@@ -302,7 +302,7 @@ ComplexTPS64{GTPSA.Dynamic}:
 
 
 julia> mono(ComplexTPS64{d}, param=2)
-ComplexTPS64{Descriptor(NV=3, MO=10, NP=2, PO=10)}:
+ComplexTPS64{Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)}:
  Real                     Imag                       Order   Exponent
   1.0000000000000000e+00   0.0000000000000000e+00      1      0   0   0   |   0   1
 ```
@@ -322,7 +322,7 @@ TPS64{GTPSA.Dynamic}:
 
 
 julia> mono(TPS64{d}, [1,0,0,0,1])
-TPS64{Descriptor(NV=3, MO=10, NP=2, PO=10)}:
+TPS64{Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)}:
  Coefficient                Order   Exponent
   1.0000000000000000e+00      2      1   0   0   |   0   1
 ```

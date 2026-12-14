@@ -10,11 +10,11 @@ the monomials, monomial indexing function, and pre-allocated permanent temporari
 - `nn::Cint`                   -- Number of variables + number of parameters, `nn = nv+np <= 100000`
 - `nv::Cint`                   -- Number of variables
 - `np::Cint`                   -- Number of parameters
-- `mo::Cuchar`                 -- Max order of both variables AND parameters
-- `po::Cuchar`                 -- Max order of parameters
+- `mo::Cuchar`                 -- Max order of the monomials (total order)
+- `po::Cuchar`                 -- Max order of the parameters part of a monomial
 - `sh::Cuchar`                 -- shared with id or -1
-- `vo::Cuchar`                 -- Max order of variables
-- `ko::Cuchar`                 -- Max order of parameters cross terms
+- `vo::Cuchar`                 -- Max order of the variables part of a monomial
+- `ko::Cuchar`                 -- Max order of the parameters part of monomials with 2+ parameters
 - `no::Ptr{Cuchar}`            -- Array of orders of each variable (first `nv` entries) and parameters (last `np` entries), length `nn`. Note: In C this is `const`
 
 - `uno::Cint`                  -- User provided array of orders of each variable/parameter (with `mad_desc_newvpo`)

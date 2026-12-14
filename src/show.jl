@@ -2,7 +2,7 @@ function show(io::IO, d::Descriptor)
   d.desc == C_NULL && (println(io, "Null"); return)
   print(io, "Descriptor(")
   desc = unsafe_load(d.desc)
-  mo = desc.mo
+  mo = desc.vo
   nv = desc.nv
   np = desc.np
   nn = desc.nn
@@ -11,11 +11,14 @@ function show(io::IO, d::Descriptor)
   no_ = unsafe_wrap(Vector{Cuchar}, desc.no, nn)
   no = convert(Vector{Int}, no_)
 
+  # As the header printed by the C library
   if np != 0 || uno != 0
     print(io, "NV=$nv, MO=$mo, NP=$np, PO=$po")
   else
     print(io, "NV=$nv, MO=$mo")
   end
+  desc.ko < po && print(io, ", KO=$(desc.ko)")
+  desc.mo < mo+po && print(io, ", TO=$(desc.mo)")
 
   if uno != 0
     # print variables

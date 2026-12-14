@@ -31,7 +31,7 @@
 ### Examples
 ```@repl desc4
 using GTPSA;  #hide
-d5 = Descriptor(3, 5, 2, 5); # 3 vars, 2 params, all to order 5
+d5 = Descriptor(3, 5; np=2, po=5, to=5); # 3 vars, 2 params, all to order 5
 Δx = vars(d5)
 Δxc = complexvars(d5)
 Δkc = complexparams(d5)
@@ -51,7 +51,7 @@ d5 = Descriptor(3, 5, 2, 5); # 3 vars, 2 params, all to order 5
 ### Examples
 ```@repl desc5
 using GTPSA;  #hide
-d5 = Descriptor(3, 5, 2, 5); # 3 vars, 2 params, all to order 5
+d5 = Descriptor(3, 5; np=2, po=5, to=5); # 3 vars, 2 params, all to order 5
 Δx = @vars(d5)
 Δxc = @vars(d5, complex=true)
 Δk = @params(d5, complex=true)

@@ -32,27 +32,35 @@ The same applies for all of the above constructor calls with the constructors `T
 ## Parameters
 GTPSA allows one to explicitly distinguish between *variables* and *parameters*. Generally, a variable would be a dependent variable in a differential equation, and a parameter would be variations in something defining or influencing the system (for example, in a harmonic oscillator with restoring constant ``k``, a "parameter" in the context of `GTPSA.jl` would be ``\Delta k``).
 
-The parameters part of a monomial may be specified with its own truncation order, referred to as the **parameter order**. Basically, the parameter order defines when to truncate the entire monomial, once the _parameters only_ part exceeds the parameter order. This is best shown with an example.
+The variables part and the parameters part of a monomial are truncated separately: the variables part at the order `mo`, and the parameters part at the **parameter order** `po`. The whole monomial is truncated at the total order `to`, which is `mo+po` by default. Monomials with two or more parameters (cross terms) are truncated at `ko`, which is 1 by default. This is best shown with an example.
 
-**Example: allowed monomials for GTPSA with one variable and two parameters, with maximum order 2 and varying parameter orders:**
+**Example: allowed monomials for GTPSA with one variable to order 2, two parameters, total order 2, and varying parameter orders:**
 
-| Exponents | Parameter Order = 1 | Parameter Order = 2 |
-| :-------: | :-----------: | :-----------: |
-| ``1\quad \| \quad 0 \quad 0``  |       ✅      |       ✅      |
-| ``0\quad \| \quad 1 \quad 0``  |       ✅      |       ✅      |
-| ``0\quad \| \quad 0 \quad 1``  |       ✅      |       ✅      |
-| ``2\quad \| \quad 0 \quad 0``  |       ✅      |       ✅      |
-| ``1\quad \| \quad 1 \quad 0``  |       ✅      |       ✅      |
-| ``0\quad \| \quad 2 \quad 0``  |       ❌      |       ✅      |
-| ``1\quad \| \quad 0 \quad 1``  |       ✅      |       ✅      |
-| ``0\quad \| \quad 1 \quad 1``  |       ❌      |       ✅      |
-| ``0\quad \| \quad 0 \quad 2``  |       ❌      |       ✅      |
+| Exponents | `po=1` | `po=2` | `po=2, ko=2` |
+| :-------: | :-----------: | :-----------: | :-----------: |
+| ``1\quad \| \quad 0 \quad 0``  |       ✅      |       ✅      |       ✅      |
+| ``0\quad \| \quad 1 \quad 0``  |       ✅      |       ✅      |       ✅      |
+| ``0\quad \| \quad 0 \quad 1``  |       ✅      |       ✅      |       ✅      |
+| ``2\quad \| \quad 0 \quad 0``  |       ✅      |       ✅      |       ✅      |
+| ``1\quad \| \quad 1 \quad 0``  |       ✅      |       ✅      |       ✅      |
+| ``0\quad \| \quad 2 \quad 0``  |       ❌      |       ✅      |       ✅      |
+| ``1\quad \| \quad 0 \quad 1``  |       ✅      |       ✅      |       ✅      |
+| ``0\quad \| \quad 1 \quad 1``  |       ❌      |       ❌      |       ✅      |
+| ``0\quad \| \quad 0 \quad 2``  |       ❌      |       ✅      |       ✅      |
 
+We can define these three GTPSA `Descriptor`s respectively with:
+
+```@repl
+using GTPSA;  #hide
+Descriptor(1, 2; np=2, po=1, to=2)
+Descriptor(1, 2; np=2, po=2, to=2)
+Descriptor(1, 2; np=2, po=2, ko=2, to=2)
+```
 
 ## [Custom Truncation Orders](@id cto)
 GTPSA allows for significant customization in the truncation of specific variables within a monomial of the truncated power series (TPS). One can specify individually the truncation orders for each variable in a truncated power series, as well as the maximum truncation order for an entire monomial in the TPS. This is best shown with an example:
 
-Suppose we'd like to express a function ``f(x_1,x_2)`` as a truncated power series, and keep only terms that are up to 1st-order in ``\Delta x_1`` but up to 2nd order in ``\Delta x_2``; basically, we should not have any monomials where ``\Delta x_1`` has an exponent > 1, nor any monomials where ``\Delta x_2`` has an exponent > 2. GTPSA allows one to select the **individual truncation orders** for variables in a monomial in this manner. The next question to consider is the **maximum truncation order** for the entire monomial; in the above example, note that the 3rd-order term ``\Delta x_1\Delta x_2^2`` follows the rules we layed out so far. But what if we'd also like to truncate all monomials with order 3 and above, and not allow this monomial? This can be achieved by setting the maximum truncation order equal to 2. When defining a GTPSA, the user must always specify the maximum truncation order, which when specifying individual truncation orders must lie within the range ``[\textrm{max}{(\textrm{individual truncation orders})}, \textrm{sum}{(\textrm{individual truncation orders})}]``. If individual truncation orders are not specified, then they are automatically set to the maximum truncation order.
+Suppose we'd like to express a function ``f(x_1,x_2)`` as a truncated power series, and keep only terms that are up to 1st-order in ``\Delta x_1`` but up to 2nd order in ``\Delta x_2``; basically, we should not have any monomials where ``\Delta x_1`` has an exponent > 1, nor any monomials where ``\Delta x_2`` has an exponent > 2. GTPSA allows one to select the **individual truncation orders** for variables in a monomial in this manner. The next question to consider is the truncation order for the entire monomial; in the above example, note that the 3rd-order term ``\Delta x_1\Delta x_2^2`` follows the rules we layed out so far. But what if we'd also like to truncate all monomials with order 3 and above, and not allow this monomial? This can be achieved by setting the truncation order `mo` equal to 2. `mo` is raised to the largest individual truncation order if it is lower, and has no effect above the sum of the individual truncation orders. If individual truncation orders are not specified, then they are all equal to `mo`.
 
 **Example: allowed monomials for a GTPSA with two variables, individual variable truncation orders [1,2], and different maximum truncation orders:**
 
@@ -72,15 +80,15 @@ We can define these two GTPSA `Descriptor`s respectively with:
 
 ```@repl
 using GTPSA;  #hide
-d2 = Descriptor([1, 2], 2) # Variable truncation orders [1, 2] and MO=2
-d3 = Descriptor([1, 2], 3) # Variable truncation orders [1, 2] and MO=2
+d2 = Descriptor(2, 2; no=[1, 2]) # Variable truncation orders [1, 2] and mo=2
+d3 = Descriptor(2, 3; no=[1, 2]) # Variable truncation orders [1, 2] and mo=3
 ```
 
-Individual truncation orders for the parameters may be specified too. The parameters part of a monomial is treated separately, truncated at the parameter order always.
+Individual truncation orders for the parameters may be specified too, in `no` after those of the variables. The parameters part of a monomial is treated separately, truncated at the parameter order always.
 
-**Example: allowed monomials for a GTPSA with one variable, two parameters, individual variable truncation order [1], individual parameter truncation orders [1,1], maximum order = 3, and different parameter orders:**
+**Example: allowed monomials for a GTPSA with one variable to order 1, two parameters with individual truncation orders [1,1], and different parameter orders (the total order is the default `mo+po`):**
 
-| Exponents | Parameter Order = 1 | Parameter Order = 2 |
+| Exponents | `po=1` | `po=2, ko=2` |
 | :-------: | :-----------: | :-----------: |
 |  ``0\quad \| \quad 1 \quad 0``  |       ✅      |       ✅      |
 |  ``0\quad \| \quad 0 \quad 1``  |       ✅      |       ✅      |
@@ -93,6 +101,6 @@ Individual truncation orders for the parameters may be specified too. The parame
 We can define these two GTPSA `Descriptor`s respectively with:
 
 ```julia
-dp1 = Descriptor([1], 3, [1, 1], 1)
-dp1 = Descriptor([1], 3, [1, 1], 2)
+dp1 = Descriptor(1, 1; np=2, po=1, no=[1, 1, 1])
+dp2 = Descriptor(1, 1; np=2, po=2, ko=2, no=[1, 1, 1])
 ```

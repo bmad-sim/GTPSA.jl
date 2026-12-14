@@ -559,7 +559,7 @@ end
 end
 
 @testset "Static: Indexing" begin
-  d = Descriptor(3,10,2,10)
+  d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
   v = @vars(d)
   p = @params(d)
   tol = 1e-18
@@ -6461,7 +6461,7 @@ end
 
 @testset "Static: Taylor map benchmark against ForwardDiff" begin
   include("../benchmark/track.jl")
-  d = Descriptor(6,2,52,2)
+  d = Descriptor(6, 2; np=52, po=2, ko=2, to=2)
   z = @vars(d)
   k = @params(d)
   map = track_ring(z, 0.36+k[1], 1.2+k[2], k[3:end])
