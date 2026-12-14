@@ -1,82 +1,73 @@
-# [`TPS`](@id tps)
-*Truncated Power Series struct*
-```TPS{T<:Union{Float64,ComplexF64},D} <: Number```
+# [`TPS64`, `ComplexTPS64`](@id tps)
+*Truncated Power Series structs*
+```
+TPS64{D} <: Real
+ComplexTPS64{D} <: Number
+```
 
-`T` is the number type of the monomial coefficients in the `TPS`. *Currently, GTPSA only supports `TPS`s with `Float64` or `ComplexF64` monomial coefficients.*
+`TPS64` has `Float64` monomial coefficients, and `ComplexTPS64` has `ComplexF64` monomial coefficients. *Currently, GTPSA only supports `TPS`s with `Float64` or `ComplexF64` monomial coefficients.*
 
 `D` is either a `Descriptor` (for static `Descriptor` resolution) or `GTPSA.Dynamic` (for dynamic `Descriptor` resolution). 
 
-## Aliases
-```julia
-const TPS64 = TPS{Float64}
-const ComplexTPS64 = TPS{ComplexF64}
-```
-Note that `TPS{Float64}{D} == TPS{Float64,D} == TPS64{D}`. [See the Julia documentation for `UnionAll` types for more details.](https://docs.julialang.org/en/v1/devdocs/types/#UnionAll-types)
+`TPS{D}` is the union of `TPS64{D}` and `ComplexTPS64{D}`, and `TPS` (without `D`) matches any of them, e.g. in method signatures. `GTPSA.tpstype(T, D)` returns `TPS64{D}` for `T = Float64` and `ComplexTPS64{D}` for `T = ComplexF64`.
 
 ## Syntax
 ```
-t = TPS[{descriptor|numtype}]([number] [, use=(descriptor|tps)])
-
 # Dynamic Descriptor resolution:
-t = TPS([number] [, use=(descriptor|tps)]) 
-t = TPS{Float64|ComplexF64 [, GTPSA.Dynamic]}([number] [, use=(descriptor|tps)]) 
+t = TPS64([number] [, descriptor]) 
+t = TPS64(tps [, descriptor]) 
 
 # Static Descriptor resolution:
-t = TPS{descriptor}([number])
-t = TPS{Float64|ComplexF64, descriptor}([number])
+t = TPS64{descriptor}([number|tps])
 ```
+The same applies to `ComplexTPS64`.
 
 ## Dynamic `Descriptor` Resolution
-`t = TPS([number] [, use=(descriptor|tps)])` construct a new `TPS`, equal to `number` if provided, and inferring the `Descriptor` from the input arguments:
+`t = TPS64([number] [, descriptor])` constructs a new `TPS64`, equal to `number` if provided, using the `Descriptor` passed or `GTPSA.desc_current` if none is passed. `t = TPS64(tps [, descriptor])` copies `tps`:
 
-| Ctor Call                                | Descriptor                                                      |
-| :-------------------                     | :--------------------------------------------                   |
-| `TPS()`                                  | `GTPSA.desc_current`                                            |
-| `TPS(use=descriptor)`                    | `descriptor`                                                    |
-| `TPS(use=tps1)`                          | That of `tps1`                                                  |
-| `TPS(tps)`                               | That of `tps`                                                   |
-| `TPS(number)`                            | `GTPSA.desc_current`                                            |
-| `TPS(number, use=(descriptor or tps1) )` | `descriptor` or that of `tps1`                                  |
-| `TPS(tps, use=(descriptor or tps1) )`    | `descriptor` or that of `tps1` (copies + changes `Descriptor`!) |
+| Ctor Call                     | Descriptor                                                      |
+| :-------------------          | :--------------------------------------------                   |
+| `TPS64()`                     | `GTPSA.desc_current`                                            |
+| `TPS64(descriptor)`           | `descriptor`                                                    |
+| `TPS64(number)`               | `GTPSA.desc_current`                                            |
+| `TPS64(number, descriptor)`   | `descriptor`                                                    |
+| `TPS64(tps)`                  | That of `tps` (and its resolution mode)                         |
+| `TPS64(tps, descriptor)`      | `descriptor` (copies + changes `Descriptor`!)                   |
 
-`t = TPS{Float64|ComplexF64 [, GTPSA.Dynamic]}([number] [, use=(descriptor|tps)]) ` is the same as `TPS([number] [, use=(descriptor|tps)])` but with the monomial coefficient number type explicitly specified, and optionally the `GTPSA.Dynamic` dynamic mode identifier explicitly specified.
-
-### Optional Keyword Argument
-
-`use=(descriptor|tps)` creates a new `TPS` having a `Descriptor` equal to that passed. If changing the `Descriptor` of a `TPS`, the number of variable + number of parameters must be equivalent, and invalid monomials in the new `Descriptor` will be removed.
+If changing the `Descriptor` of a `TPS`, the number of variables + number of parameters must be equivalent, and invalid monomials in the new `Descriptor` will be removed.
 
 ### Examples
 ```@repl desc2
 using GTPSA;  #hide
 d1 = Descriptor(1, 1); # 1 variable to order 1
-t1_1 = TPS()
-t2_1 = TPS(5im)
-t3_1 = TPS(t2_1)
+t1_1 = TPS64()
+t2_1 = ComplexTPS64(5im)
+t3_1 = ComplexTPS64(t2_1)
 d10 = Descriptor(1, 10); # New Descriptor to order 10
 t1_2 = TPS64() # Uses d10
 t2_2 = ComplexTPS64(6)
-t3_2 = ComplexTPS64(t3_1, use=d10) # Promotes and changes Descriptor
+t3_2 = ComplexTPS64(t1_1, d10) # Promotes and changes Descriptor
 ```
 
 ## Static `Descriptor` Resolution
-`t = TPS{descriptor}([number])` constructs a new `TPS` using `descriptor`, equal to `number` if provided. If `number` is a `TPS` and has the same `Descriptor`, then this is a copy constructor. If `number` is a `TPS` and has a different `Descriptor`, then this will change the `Descriptor` granted the number of variables + parameters are equivalent. The monomial coefficient number type is inferred from `number`, defaulting to `Float64`.
-
-`t = TPS{Float64|ComplexF64, descriptor}([number])` is the same as `t = TPS{descriptor}([number])` but with the monomial coefficient number type explicitly specified.
+`t = TPS64{descriptor}([number|tps])` constructs a new `TPS64` using `descriptor`, equal to `number` or a copy of `tps` if provided. If `tps` has a different `Descriptor`, then this will change the `Descriptor` granted the number of variables + parameters are equivalent.
 
 ### Examples
 ```@repl desc3
 using GTPSA;  #hide
 d1 = Descriptor(1, 1); # 1 variable to order 1
-t1_1 = TPS{d1}()
-t2_1 = TPS{d1}(5im)
-t3_1 = TPS{d1}(t2_1)
+t1_1 = TPS64{d1}()
+t2_1 = ComplexTPS64{d1}(5im)
+t3_1 = ComplexTPS64{d1}(t2_1)
 d10 = Descriptor(1, 10); # New Descriptor to order 10
 t1_2 = TPS64{d10}() # Uses d10
 t2_2 = ComplexTPS64{d10}(6)
-t3_2 = ComplexTPS64{d10}(t3_1) # Promotes and changes Descriptor
+t3_2 = ComplexTPS64{d10}(t1_1) # Promotes and changes Descriptor
 ```
 
 ## Documentation
 ```@docs
+TPS64
 TPS
+GTPSA.tpstype
 ```

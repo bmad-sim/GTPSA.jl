@@ -1,6 +1,6 @@
 @testset "Dynamic: Arithmetic operators" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
 
   # Basics
@@ -218,11 +218,11 @@ end
 
 @testset "Dynamic: Functions: scalar TPSs vs. Julia scalars" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -399,7 +399,7 @@ end
 
 @testset "Dynamic: Functions: identities, using TPSs" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -560,8 +560,8 @@ end
 
 @testset "Dynamic: Indexing" begin
   d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
-  v = @vars(d,dynamic=true)
-  p = @params(d,dynamic=true)
+  v = vars(d)
+  p = prms(d)
   tol = 1e-18
 
   f = sin(v[1])
@@ -782,7 +782,7 @@ end
 
 @testset "Dynamic: FastGTPSA - Arithmetic operators" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -961,11 +961,11 @@ end
 
 @testset "Dynamic: FastGTPSA - Functions: scalar TPSs vs. Julia scalars" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1142,11 +1142,11 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1319,7 +1319,7 @@ end
 
 @testset "Dynamic: FastGTPSA - Functions: identities, using TPSs" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -1432,7 +1432,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -1559,7 +1559,7 @@ if VERSION >= v"1.10"
 
 @testset "Dynamic: FastGTPSA - Allocations" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -1728,11 +1728,11 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = (3+3im)^$t2 - (3+3im)^2)).allocs == 0
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1976,7 +1976,7 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = rect(-$ct1) - (-1*cos(-1) + im*-1*sin(-1)))).allocs == 0
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -2191,7 +2191,7 @@ end
 
 @testset "Dynamic: FastGTPSA - Broadcasting" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -2524,11 +2524,11 @@ end
   @test (@FastGTPSA!(@. out = (3+3im)^t2 - (3+3im)^2); norm(normTPS.(out))) < tol
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -2850,11 +2850,11 @@ end
 
   # Now with vectors:
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -3188,7 +3188,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
   tol = 1e-10
   out = ComplexTPS64()
@@ -3398,7 +3398,7 @@ end
   @test (@FastGTPSA!(out = @. complex(t) - t); normTPS(out)) < tol
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
   tol = 1e-10
   t = [t]
@@ -3614,7 +3614,7 @@ end
 end
 
 @testset "Dynamic: FastGTPSA - Block + Block Allocations" begin
-  d = Descriptor(3, 7); x = @vars(d,dynamic=true); y= rand(3)
+  d = Descriptor(3, 7); x = vars(d); y= rand(3)
   tol = 1e-14
   @FastGTPSA begin
     t1 = x[1]^3*sin(x[2])/log(2+x[3])-exp(x[1]*x[2])*im;
@@ -3631,7 +3631,7 @@ end
   @test normTPS(tt2-t2) < tol
   @test norm(tz-z) < tol
 
-  y = TPS.(y)
+  y = TPS64.(y)
   z = rand(3)
   w = rand(3)
   @FastGTPSA begin
@@ -3651,7 +3651,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -4703,17 +4703,17 @@ end
   d = Descriptor(1,5)
   w = [[ComplexTPS64()] for i in 1:248]
 
-  t = [TPS(use=d)]
-  ct = [ComplexTPS64(use=d)]
+  t = [TPS64(d)]
+  ct = [ComplexTPS64(d)]
   # Set scalar part so both TPSs are 1
   t[1][0] = 1
   ct[1][0] = 1
   # Now do operators
-  t1 = TPS.(t)
+  t1 = TPS64.(t)
   t1[1][0] = 1
-  t2 = TPS.(t)
+  t2 = TPS64.(t)
   t2[1][0] = 2
-  t3 = TPS.(t)
+  t3 = TPS64.(t)
   t3[1][0] = 3
 
   ct1 = ComplexTPS64.(ct)
@@ -5754,17 +5754,17 @@ if VERSION >= v"1.10"
   d = Descriptor(1,5)
   w = [[ComplexTPS64()] for i in 1:248]
 
-  t = [TPS(use=d)]
-  ct = [ComplexTPS64(use=d)]
+  t = [TPS64(d)]
+  ct = [ComplexTPS64(d)]
   # Set scalar part so both TPSs are 1
   t[1][0] = 1
   ct[1][0] = 1
   # Now do operators
-  t1 = TPS.(t)
+  t1 = TPS64.(t)
   t1[1][0] = 1
-  t2 = TPS.(t)
+  t2 = TPS64.(t)
   t2[1][0] = 2
-  t3 = TPS.(t)
+  t3 = TPS64.(t)
   t3[1][0] = 3
 
   ct1 = ComplexTPS64.(ct)
@@ -6278,7 +6278,7 @@ end
 @testset "Multiple descriptors" begin
   d2 = Descriptor(6, 2; np=2, po=1, to=2)
   d1 = Descriptor(6, 1; np=2, po=1, to=1)
-  p = params(d2)[1]
+  p = prms(d2)[1]
   p2 = TPS64(p)
   @test GTPSA.getdesc(p2) == GTPSA.getdesc(p)
 end
@@ -6318,24 +6318,83 @@ end
   d = Descriptor(2, 3; np=2, po=2)
   ds = unsafe_load(d.desc)
   @test (ds.vo, ds.po, ds.ko, ds.mo) == (3, 2, 1, 5)
-  @test GTPSA.numcoefs(TPS64(use=d)) == nmonos(3, 2, 1, 5, (3, 3, 2, 2))
+  @test GTPSA.numcoefs(TPS64(d)) == nmonos(3, 2, 1, 5, (3, 3, 2, 2))
   x = vars(d)
-  k = params(d)
+  k = prms(d)
   @test normTPS(k[1]*k[2]) == 0
   @test normTPS(k[1]^2) == 1
   @test normTPS(x[1]^3*k[2]^2) == 1
   @test normTPS(x[1]^3*k[1]*k[2]) == 0
   d = Descriptor(2, 3; np=2, po=2, ko=2, to=3)
-  @test GTPSA.numcoefs(TPS64(use=d)) == nmonos(3, 2, 2, 3, (3, 3, 2, 2)) == 31
-  @test normTPS(params(d)[1]*params(d)[2]) == 1
+  @test GTPSA.numcoefs(TPS64(d)) == nmonos(3, 2, 2, 3, (3, 3, 2, 2)) == 31
+  @test normTPS(prms(d)[1]*prms(d)[2]) == 1
   d = Descriptor(2, 2; np=2, po=1, no=[1, 2, 3, 1])
   ds = unsafe_load(d.desc)
   @test (ds.vo, ds.po, ds.mo) == (2, 3, 5)
-  @test GTPSA.numcoefs(TPS64(use=d)) == nmonos(2, 3, 1, 5, (1, 2, 3, 1))
+  @test GTPSA.numcoefs(TPS64(d)) == nmonos(2, 3, 1, 5, (1, 2, 3, 1))
   @test sprint(show, d) == "Descriptor(NV=2, MO=2, NP=2, PO=3, KO=1, NO=[ 1 2  4^1])"
   @test sprint(show, Descriptor(2, 3; np=2, po=2, ko=2, to=3)) ==
         "Descriptor(NV=2, MO=3, NP=2, PO=2, TO=3)"
   @test_throws ErrorException Descriptor(2, 3; np=1, to=2)
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 2])
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 0, 1])
+end
+
+@testset "Dynamic: TPS64, ComplexTPS64 constructors" begin
+  d1 = Descriptor(2, 3)
+  d2 = Descriptor(2, 4)
+  @test TPS64 <: Real && !(ComplexTPS64 <: Real) && ComplexTPS64 <: Number
+  @test TPS64(d1) isa TPS64{GTPSA.Dynamic} && GTPSA.getdesc(TPS64(d1)) == d1
+  @test GTPSA.getdesc(TPS64()) == d2  # GTPSA.desc_current
+  @test TPS64(2.5, d1)[0] == 2.5 && GTPSA.getdesc(TPS64(2.5, d1)) == d1
+  @test ComplexTPS64(1im, d1)[0] == 1im
+  x = vars(d1)
+  t = x[1] + x[1]^3
+  @test TPS64(t) == t && TPS64(t) !== t
+  t2 = TPS64(t, d2)
+  @test GTPSA.getdesc(t2) == d2 && t2[[3]] == 1
+  @test ComplexTPS64(t) isa ComplexTPS64{GTPSA.Dynamic} && ComplexTPS64(t)[[3]] == 1
+  s = TPS64{d1}(3.0)
+  @test s isa TPS64{d1} && s[0] == 3
+  @test TPS64(s) isa TPS64{d1} && ComplexTPS64(s) isa ComplexTPS64{d1}
+  @test GTPSA.getdesc(TPS64{d2}(s)) == d2
+  @test_throws ErrorException TPS64{d1}(d2)
+  @test GTPSA.tpstype(Float64, d1) == TPS64{d1}
+  @test GTPSA.tpstype(ComplexF64, GTPSA.Dynamic) == ComplexTPS64{GTPSA.Dynamic}
+  @test typeof(zeros(TPS64, 2)) == Vector{TPS64{GTPSA.Dynamic}}
+  # vars, prms, mono
+  d = Descriptor(2, 2; np=1, po=1)
+  @test typeof(vars(d)) == Vector{TPS64{GTPSA.Dynamic}}
+  @test typeof(vars(ComplexTPS64, d)) == Vector{ComplexTPS64{GTPSA.Dynamic}}
+  @test typeof(vars(TPS64{d})) == Vector{TPS64{d}}
+  @test typeof(prms(ComplexTPS64{d})) == Vector{ComplexTPS64{d}}
+  @test vars(d)[2][[0,1]] == 1 && length(vars(d)) == 2
+  @test prms(d)[1][[0,0,1]] == 1 && length(prms(d)) == 1
+  @test mono([1,1], d) == vars(d)[1]*vars(d)[2]
+  @test mono(TPS64{d}, param=1) == prms(TPS64{d})[1]
+  @test mono(ComplexTPS64, [1=>1], d, params=[1=>1]) == vars(d)[1]*prms(d)[1]
+  @test mono(d, param=1) == prms(d)[1]
+  # deriv without index is wrt the first variable
+  @test deriv(x[1]*x[2]) == x[2]
+end
+
+@testset "Dynamic: Comparisons as ForwardDiff" begin
+  Dual = ForwardDiff.Dual
+  d = Descriptor(2, 1)
+  mk(v, p1, p2) = (t = TPS64(v, d); t[1] = p1; t[2] = p2; t)
+  # (a TPS cannot be set to -0.0: 0*t[i] + (-0.0) is +0.0)
+  cases = [(v, p1, p2) for v in (0.0, 1.0, 2.0, NaN) for p1 in (0.0, 1.0, NaN)
+                       for p2 in (0.0, 1.0)]
+  nums = Any[0.0, -0.0, 1, 2.0, NaN, pi, 1//2, 1.0+0im, 1.0+1im]
+  ops = (==, isequal, <, <=, isless, ≈)
+  @test all(op(mk(a...), mk(b...)) == op(Dual(a...), Dual(b...)) for a in cases, b in cases, op in ops)
+  @test all((b isa Complex && op in (<, <=, isless, ≈)) || 
+            (op(mk(a...), b) == op(Dual(a...), b) && op(b, mk(a...)) == op(b, Dual(a...))) 
+            for a in cases, b in nums, op in ops)
+  t = mk(1.0, 2.0, 0.0)
+  @test hash(t) == hash(copy(t)) == hash(1.0) && length(Dict(t => 1, copy(t) => 2)) == 1
+  @test_throws ErrorException mk(1.0, 0.0, 0.0) == TPS64(1.0, Descriptor(2, 2))
+  # No method ambiguities with Base
+  isbase(m) = m.module == Core || startswith(string(m.module), "Base")
+  @test isempty(filter(m -> isbase(m[1]) || isbase(m[2]), Test.detect_ambiguities(GTPSA)))
 end

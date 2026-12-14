@@ -1,6 +1,7 @@
 using Test, JET
 using BenchmarkTools: @benchmark, BenchmarkTools
 using SpecialFunctions
+import ForwardDiff
 using GTPSA
 import GTPSA: Desc
 

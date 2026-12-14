@@ -29,7 +29,7 @@ d6 = Descriptor(2, 6); # 2 variables to 6th order
 Δx = vars(d6) 
 ```
 
-The result is a `TPS` vector function ``\begin{bmatrix} \Delta x_1 \\ \Delta x_2 \end{bmatrix}`` corresponding directly to each variable. `TPS64` is an alias for `TPS{Float64}`, which are `TPS`s that represent 64-bit floats. Likewise, `ComplexTPS64` is an alias for `TPS{ComplexF64}`. Currently, GTPSA only supports `TPS`s which represent `Float64` and `ComplexF64` numbers. 
+The result is a `TPS` vector function ``\begin{bmatrix} \Delta x_1 \\ \Delta x_2 \end{bmatrix}`` corresponding directly to each variable. `TPS64`s are `TPS`s that represent 64-bit floats. Likewise, `ComplexTPS64`s represent 64-bit complex numbers. Currently, GTPSA only supports `TPS`s which represent `Float64` and `ComplexF64` numbers. 
 
  Now let's use this to compute the Maclaurin series of the function ``f(\vec{x}) = \cos{(x_1)} + \textrm{i}\sin{(x_2)}``:
 
@@ -141,12 +141,11 @@ After defining a `Descriptor`, we can construct a `TPS` using any of the followi
 ```@repl
 using GTPSA;  # hide
 d = Descriptor(3, 5); # 3 variables to 5th order
-t = TPS64(use=d) # Constructs a blank `TPS` with `Descriptor` `d`
-t1 = TPS64(1.0, use=d) # Constructs a `TPS` with scalar part set to 1.0
-t1c = ComplexTPS64(1.0, use=d) # Equivalent to `TPS{ComplexF64,GTPSA.Dynamic}(1.0)`
-t1im = TPS(1.0im, use=d) # If the number type is not specified, then it is inferred
+t = TPS64(d) # Constructs a blank `TPS` with `Descriptor` `d`
+t1 = TPS64(1.0, d) # Constructs a `TPS` with scalar part set to 1.0
+t1c = ComplexTPS64(1.0, d) # Equivalent to `ComplexTPS64{GTPSA.Dynamic}(1.0, d)`
 ```
-When constructing `TPS`s in this manner, it is important to include the `Descriptor` in the `use` keyword argument of the constructor, to ensure the `Descriptor` of the `TPS` is correct. If it is not included, then the `Descriptor` of the `TPS` will be that in the [global variable](@ref global) `GTPSA.desc_current`, which is always set with the latest defined `Descriptor`. Alternatively, `GTPSA.jl` provides the ability to store the `Descriptor` in the `TPS` type itself. See the [advanced topics](@ref descmodes) section of the documentation for more details.
+When constructing `TPS`s in this manner, it is important to pass the `Descriptor` to the constructor, to ensure the `Descriptor` of the `TPS` is correct. If it is not included, then the `Descriptor` of the `TPS` will be that in the [global variable](@ref global) `GTPSA.desc_current`, which is always set with the latest defined `Descriptor`. Alternatively, `GTPSA.jl` provides the ability to store the `Descriptor` in the `TPS` type itself. See the [advanced topics](@ref descmodes) section of the documentation for more details.
 
 ## Partial Derivative Getting/Setting
 ### Individual Monomial Coefficient
@@ -165,7 +164,7 @@ These three methods of indexing are best shown with an example:
 using GTPSA;  #hide
 # Example of indexing by monomial index -----------
 d = Descriptor(3, 10);
-t = TPS(); # or equivalently TPS{Float64,GTPSA.Dynamic}()
+t = TPS64(); # or equivalently TPS64{GTPSA.Dynamic}()
 
 t[0] = 0;
 t[1] = 1;
@@ -187,7 +186,7 @@ t
 using GTPSA; #hide
 # Example of indexing by order -----------
 d = Descriptor(3, 10);
-t = TPS();
+t = TPS64();
 
 t[[0]] = 1;
 t[[1]] = 2;
@@ -202,7 +201,7 @@ t
 using GTPSA;  #hide
 # Example of indexing by sparse monomial -----------
 d = Descriptor(3, 10);
-t = TPS();
+t = TPS64();
 
 t[[1=>1]] = 2;
 t[[2=>1]] = 3;

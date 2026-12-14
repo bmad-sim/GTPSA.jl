@@ -46,11 +46,11 @@ function show(io::IO, d::Descriptor)
   return
 end
 
-function format_tps_contents(t::TPS{T,D}) where {T,D}
+function format_tps_contents(t::TPS)
   tmp, __ = mktemp()
   fout = open(tmp, "w+")
   redirect_stdout(fout) do
-    if T == Float64
+    if numtype(t) == Float64
       GTPSA.mad_tpsa_print(t, "", GTPSA.show_eps, Int32(1), C_NULL)
     else
       GTPSA.mad_ctpsa_print(t, "", GTPSA.show_eps, Int32(1), C_NULL)
@@ -69,7 +69,7 @@ function format_tps_contents(t::TPS{T,D}) where {T,D}
   return lines
 end
 
-function show(io::IO, t::TPS{T,D}) where {T,D}
+function show(io::IO, t::TPS{D}) where {D}
   print(io, typeof(t))
   print(io, ":\n")
   extralines = 0
@@ -92,7 +92,7 @@ function show(io::IO, t::TPS{T,D}) where {T,D}
   return
 end
 
-function show_vec(io, m::AbstractArray{<:TPS{T,D}}) where {T,D}
+function show_vec(io, m::AbstractArray{<:TPS{D}}) where {D}
   N = length(m)
   lines_used = 0
   if N < 1
@@ -173,5 +173,5 @@ function show_vec(io, m::AbstractArray{<:TPS{T,D}}) where {T,D}
   return
 end
 
-show(io::IO, m::AbstractArray{<:TPS{T}}) where {T} = show_vec(io, m)
-show(io::IO, ::MIME"text/plain", m::AbstractArray{<:TPS{T}}) where {T} = show_vec(io, m)
+show(io::IO, m::AbstractArray{<:TPS{D}}) where {D} = show_vec(io, m)
+show(io::IO, ::MIME"text/plain", m::AbstractArray{<:TPS{D}}) where {D} = show_vec(io, m)

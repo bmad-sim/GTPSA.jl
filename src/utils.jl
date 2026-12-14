@@ -1,15 +1,15 @@
-getdesc(t::TPS{T,Dynamic}) where {T} = Descriptor(t.d)
-numvars(t::TPS{T,Dynamic}) where {T} = unsafe_load(t.d).nv
-numparams(t::TPS{T,Dynamic}) where {T} = unsafe_load(t.d).np
-numnn(t::TPS{T,Dynamic}) where {T} = unsafe_load(t.d).nn
+getdesc(t::TPS{Dynamic}) = Descriptor(t.d)
+numvars(t::TPS{Dynamic}) = unsafe_load(t.d).nv
+numparams(t::TPS{Dynamic}) = unsafe_load(t.d).np
+numnn(t::TPS{Dynamic}) = unsafe_load(t.d).nn
 
 getdesc(t::TempTPS{Float64,Dynamic}) = Descriptor(mad_tpsa_desc(t))
 getdesc(t::TempTPS{ComplexF64,Dynamic}) = Descriptor(mad_ctpsa_desc(t))
 
-getdesc(::TPS{T,D}) where {T,D} = D
-numvars(::TPS{T,D}) where {T,D} = unsafe_load(D.desc).nv
-numparams(::TPS{T,D}) where {T,D} = unsafe_load(D.desc).np
-numnn(::TPS{T,D}) where {T,D} = unsafe_load(D.desc).nn
+getdesc(::TPS{D}) where {D} = D
+numvars(::TPS{D}) where {D} = unsafe_load(D.desc).nv
+numparams(::TPS{D}) where {D} = unsafe_load(D.desc).np
+numnn(::TPS{D}) where {D} = unsafe_load(D.desc).nn
 
 getdesc(::TempTPS{T,D}) where {T,D} = D
 
@@ -20,21 +20,8 @@ numnn(d::Descriptor) = unsafe_load(d.desc).nn
 
 getdesc(n::Nothing) = GTPSA.desc_current
 numvars(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).nv
-numparams(n::Nothing) = unsafe_load(GTPSA.desc_currentt.desc).np
+numparams(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).np
 numnn(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).nn
-
-# These are used only for "show":
-desctype(::Type{TPS{T,D}}) where {T,D} = D
-desctype(::Type{<:TPS{T}}) where {T} = Nothing
-
-_promote_arrays_numtype(t::AbstractArray{T}, ::Type{T}) where {T} = t 
-_promote_arrays_numtype(t::AbstractArray{T}, ::Type{U}) where {T,U} = U.(t)
-_promote_arrays_numtype(t::AbstractArray{TPS{U,D}}, ::Type{U}) where {U,D} = t
-_promote_arrays_numtype(t::AbstractArray{TPS{T,D}}, ::Type{U}) where {U,T,D} = TPS{U,D}.(t)
-
-function promote_arrays_numtype(arrays...)
-  return map(t->_promote_arrays_numtype(t, numtype(Base.promote_eltype(arrays...))), arrays)
-end
 
 # Function to convert var=>ord, params=(param=>ord,) to low level sparse monomial format (varidx1, ord1, varidx2, ord2, paramidx, ordp1,...)
 # vars simply must be some kind of iterable with eltype Pair{<:Integer,<:Integer}, same for param if provided

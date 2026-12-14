@@ -1,6 +1,6 @@
 @testset "Static: Arithmetic operators" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   ct = ComplexTPS64(t)
 
   # Basics
@@ -218,11 +218,11 @@ end
 
 @testset "Static: Functions: scalar TPSs vs. Julia scalars" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -399,7 +399,7 @@ end
 
 @testset "Static: Functions: identities, using TPSs" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -560,8 +560,8 @@ end
 
 @testset "Static: Indexing" begin
   d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
-  v = @vars(d)
-  p = @params(d)
+  v = vars(TPS64{d})
+  p = prms(TPS64{d})
   tol = 1e-18
 
   f = sin(v[1])
@@ -782,7 +782,7 @@ end
 
 @testset "Static: FastGTPSA - Arithmetic operators" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -961,11 +961,11 @@ end
 
 @testset "Static: FastGTPSA - Functions: scalar TPSs vs. Julia scalars" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1142,11 +1142,11 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1319,7 +1319,7 @@ end
 
 @testset "Static: FastGTPSA - Functions: identities, using TPSs" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -1432,7 +1432,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -1551,7 +1551,7 @@ if VERSION >= v"1.10"
 
 @testset "Static: FastGTPSA - Allocations" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -1720,11 +1720,11 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = (3+3im)^$t2 - (3+3im)^2)).allocs == 0
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1968,7 +1968,7 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = rect(-$ct1) - (-1*cos(-1) + im*-1*sin(-1)))).allocs == 0
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -2183,7 +2183,7 @@ end
 
 @testset "Static: FastGTPSA - Broadcasting" begin
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -2516,11 +2516,11 @@ end
   @test (@FastGTPSA!(@. out = (3+3im)^t2 - (3+3im)^2); norm(normTPS.(out))) < tol
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -2842,11 +2842,11 @@ end
 
   # Now with vectors:
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -3180,7 +3180,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
   tol = 1e-10
   out = ComplexTPS64{d}()
@@ -3390,7 +3390,7 @@ end
   @test (@FastGTPSA!(out = @. complex(t) - t); normTPS(out)) < tol
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
   tol = 1e-10
   t = [t]
@@ -3606,7 +3606,7 @@ end
 end
 
 @testset "Static: FastGTPSA - Block + Block Allocations" begin
-  d = Descriptor(3, 7); x = @vars(d); y= rand(3)
+  d = Descriptor(3, 7); x = vars(TPS64{d}); y= rand(3)
   tol = 1e-14
   @FastGTPSA begin
     t1 = x[1]^3*sin(x[2])/log(2+x[3])-exp(x[1]*x[2])*im;
@@ -3623,7 +3623,7 @@ end
   @test normTPS(tt2-t2) < tol
   @test norm(tz-z) < tol
 
-  y = TPS{d}.(y)
+  y = TPS64{d}.(y)
   z = rand(3)
   w = rand(3)
   @FastGTPSA begin
@@ -3643,7 +3643,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS{d}()
+  t = TPS64{d}()
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -4918,17 +4918,17 @@ end
   d = Descriptor(1,5)
   w = [[ComplexTPS64{d}()] for i in 1:248]
 
-  t = [TPS{d}()]
+  t = [TPS64{d}()]
   ct = [ComplexTPS64{d}()]
   # Set scalar part so both TPSs are 1
   t[1][0] = 1
   ct[1][0] = 1
   # Now do operators
-  t1 = TPS{d}.(t)
+  t1 = TPS64{d}.(t)
   t1[1][0] = 1
-  t2 = TPS{d}.(t)
+  t2 = TPS64{d}.(t)
   t2[1][0] = 2
-  t3 = TPS{d}.(t)
+  t3 = TPS64{d}.(t)
   t3[1][0] = 3
 
   ct1 = ComplexTPS64{d}.(ct)
@@ -5969,17 +5969,17 @@ if VERSION >= v"1.10"
   d = Descriptor(1,5)
   w = [[ComplexTPS64{d}()] for i in 1:248]
 
-  t = [TPS{d}()]
+  t = [TPS64{d}()]
   ct = [ComplexTPS64{d}()]
   # Set scalar part so both TPSs are 1
   t[1][0] = 1
   ct[1][0] = 1
   # Now do operators
-  t1 = TPS{d}.(t)
+  t1 = TPS64{d}.(t)
   t1[1][0] = 1
-  t2 = TPS{d}.(t)
+  t2 = TPS64{d}.(t)
   t2[1][0] = 2
-  t3 = TPS{d}.(t)
+  t3 = TPS64{d}.(t)
   t3[1][0] = 3
 
   ct1 = ComplexTPS64{d}.(ct)
@@ -6462,8 +6462,8 @@ end
 @testset "Static: Taylor map benchmark against ForwardDiff" begin
   include("../benchmark/track.jl")
   d = Descriptor(6, 2; np=52, po=2, ko=2, to=2)
-  z = @vars(d)
-  k = @params(d)
+  z = vars(TPS64{d})
+  k = prms(TPS64{d})
   map = track_ring(z, 0.36+k[1], 1.2+k[2], k[3:end])
   jFD, hFD = benchmark_ForwardDiff2()
   tol = 1e-10

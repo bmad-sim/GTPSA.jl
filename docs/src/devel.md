@@ -15,7 +15,7 @@ When it comes to managing memory in C via Julia, there are certain intricacies t
 
 The `Descriptor` stores all information about the GTPSA, including the indexing table for indexing specific monomials. This is a static object, only created once for a GTPSA, which all `TPS`s refer to. In C, these structs must exist for the entirety of the program execution. In Julia, because they must not be destroyed when out-of-scope, we wrap these objects in **immutable** structs. In a single program, up to 250 `Descriptor`s can exist simultanouesly, and they can be manually optionally destroyed using `GTPSA.mad_desc_del!`. At program termination all `Descriptor`s are destroyed. Given the significantly large number allowed, as well as the danger of still-existing `TPS` and `Descriptor` structs after destruction, no front-facing interface to the user is given for destroying existing `Descriptor`s.
 
-The `Descriptor` struct simply wraps a C-pointer to a low-level struct called `Desc`: this struct is 1-to-1 equivalent to the C struct `desc` in GTPSA. See the documentation for [`GTPSA.Desc`](@ref) below. By having this struct in Julia, we can `unsafe_load` the struct and get values in the `desc`. For example, to access the first `TPS{Float64}` in the buffer of temporaries in the `Descriptor`, we can do
+The `Descriptor` struct simply wraps a C-pointer to a low-level struct called `Desc`: this struct is 1-to-1 equivalent to the C struct `desc` in GTPSA. See the documentation for [`GTPSA.Desc`](@ref) below. By having this struct in Julia, we can `unsafe_load` the struct and get values in the `desc`. For example, to access the first `TPS64` in the buffer of temporaries in the `Descriptor`, we can do
 
 
 ```@repl
@@ -25,14 +25,14 @@ import GTPSA: Desc
 d = Descriptor(5,8)
 
 desc = unsafe_load(d.desc) # To access the low-level C struct
-t_jl = unsafe_load(Base.unsafe_convert(Ptr{Ptr{TPS{Float64}}}, desc.t), 1) # 1 in Julia = 0 in C
+t_jl = unsafe_load(Base.unsafe_convert(Ptr{Ptr{TPS64}}, desc.t), 1) # 1 in Julia = 0 in C
 ```
 
-In Julia, if we were to then `unsafe_load(t_jl)`, there would in fact be allocations, as its internally creating a copy of the `TPS{Float64}` in Julia. This is not well documented in the documentation of `unsafe_load` (see the discussion [here](https://discourse.julialang.org/t/c-struct-garbage-collection-not-run-frequently-enough/116919/27?u=mattsignorelli)).
+In Julia, if we were to then `unsafe_load(t_jl)`, there would in fact be allocations, as its internally creating a copy of the `TPS64` in Julia. This is not well documented in the documentation of `unsafe_load` (see the discussion [here](https://discourse.julialang.org/t/c-struct-garbage-collection-not-run-frequently-enough/116919/27?u=mattsignorelli)).
 
 ## TPS
 
-The `TPS{Float64}` struct in Julia corresponds exactly to the C struct `tpsa` and `TPS{ComplexF64}` struct in Julia corresponds exactly to `ctpsa` in C. To understand fully the `TPS` struct, some history is needed:
+The `TPS64` struct in Julia corresponds exactly to the C struct `tpsa` and `ComplexTPS64` struct in Julia corresponds exactly to `ctpsa` in C. To understand fully the `TPS` struct, some history is needed:
 
 In early development versions of `GTPSA.jl`, the `TPS` struct was very similar to the `Descriptor` struct: it used to just wrap a C `Ptr` to a low-level struct, and instead be `mutable` so out-of-scope `TPS`s and temporaries are cleaned up. This at the time seemed like the simplest solution, since in Julia there is no way to tag C pointers for Julia garbage collection. This created some problems though: firstly, there is one indirection because Julia would tag that particular mutable wrapper struct for GC, but then the member `Ptr` of that struct pointed to a different place in memory that had to be cleaned up. Secondly, when calling GTPSA C functions that want a `Vector` of `TPS` (e.g. `Ptr` to `TPS`), you would need to do a `map(t->t.tpsa, x)` where `x` is a `Vector{TPS64}` and `tpsa` is the field member of the wrapper TPS struct. Thirdly, and perhaps most significantly, Julia is not aware of how much memory the C is using. Therefore, it will not call the garbage collector very often, even if actually >100GB of memory is being used. Sometimes the OS will just kill the Julia process.
 
@@ -69,8 +69,8 @@ All operators have an in-place, mutating version specified with a bang (!). Thes
 
 ```julia
 # Internal constants to aid multiple dispatch including temporaries 
-const RealTPS = Union{TempTPS{Float64}, TPS{Float64}}
-const ComplexTPS = Union{TempTPS{ComplexF64}, TPS{ComplexF64}}
+const RealTPS = Union{TempTPS64, TPS64}
+const ComplexTPS = Union{TempComplexTPS64, ComplexTPS64}
 ```
 
 All this does is enforce correct types for the in-place functions, while keeping the notation/code simple. 
@@ -149,7 +149,7 @@ GTPSA.mad_desc_nxtbyord
 GTPSA.mad_desc_nxtbyvar
 GTPSA.mad_desc_paropsth!
 ```
-### TPS{Float64}
+### TPS64
 ```@docs
 GTPSA.mad_tpsa_abs!
 GTPSA.mad_tpsa_acc!
@@ -279,7 +279,7 @@ GTPSA.mad_tpsa_unit!
 GTPSA.mad_tpsa_update!
 GTPSA.mad_tpsa_vec2fld!
 ```
-### TPS{ComplexF64} 
+### ComplexTPS64 
 ```@docs
 GTPSA.mad_ctpsa_acc!
 GTPSA.mad_ctpsa_acc_r!

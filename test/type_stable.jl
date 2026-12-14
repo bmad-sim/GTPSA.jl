@@ -1,7 +1,7 @@
 function type_stable_test()
   d = Descriptor(1, 5)
-  t = TPS{Float64}(use=d)
-  ct = TPS{ComplexF64}(t)
+  t = TPS64(d)
+  ct = ComplexTPS64(t)
 
   # Basics
   isequal(t , 0)
@@ -138,7 +138,7 @@ function type_stable_test()
   normTPS(tn) == sum([i for i in 1:6])
   normTPS(tcn) == sum([abs(i+i*im) for i in 1:6])
 
-  # TPS{Float64}:
+  # TPS64:
   normTPS(t1 + t2 - t3) < tol
   normTPS(t2 + t1 - t3) < tol
   normTPS(t1 + 2 - t3) < tol
@@ -166,7 +166,7 @@ function type_stable_test()
   normTPS(inv(t3) - 1/t3) < tol
   normTPS(inv(t3) - 1/3) < tol
 
-  # TPS{ComplexF64}:
+  # ComplexTPS64:
   normTPS(ct1 + ct2 - ct3) < tol
   normTPS(ct2 + ct1 - ct3) < tol
   normTPS(ct1 + (2+2im) - ct3) < tol
@@ -193,7 +193,7 @@ function type_stable_test()
   normTPS(inv(ct3) - 1/ct3) < tol
   normTPS(inv(ct3) - 1/(3+3im)) < tol
 
-  # Promotion of TPS{Float64} to TPS{ComplexF64}
+  # Promotion of TPS64 to ComplexTPS64
   normTPS(t1 + ct2 - (1 + (2+2im))) < tol
   normTPS(ct2 + t1 - (1 + (2+2im))) < tol
   normTPS(t1 + (2+2im) - (1 + (2+2im))) < tol
@@ -216,11 +216,11 @@ function type_stable_test()
   normTPS((3+3im)^t2 - (3+3im)^2) < tol
 
   d = Descriptor(1, 5)
-  t = TPS{Float64}(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS{Float64}(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -303,9 +303,9 @@ function type_stable_test()
   
 
   v = 0.5+0.5im
-  t = TPS{ComplexF64}(t)
+  t = ComplexTPS64(t)
   t[0] = v
-  ct1 = TPS{ComplexF64}(t)
+  ct1 = ComplexTPS64(t)
   ct1[0] = 1 + 1im
   ct2 = zero(ct1)
   ct2[0] = 2 + 2im
@@ -376,7 +376,7 @@ function type_stable_test()
   normTPS(rect(ct2) - (2*cos(2) + im*2*sin(2))) < tol
   normTPS(rect(-ct1) - (-1*cos(-1) + im*-1*sin(-1))) < tol
   
-  # Hypot, mixing TPS{Float64} with TPS{ComplexF64}
+  # Hypot, mixing TPS64 with ComplexTPS64
   #=
   normTPS(hypot(ct1, ct2, t3) - hypot(1+1im,2+2im,3)) < tol
   normTPS(hypot(ct1, t2, ct3) - hypot(1+1im,2,3+3im)) < tol
@@ -398,7 +398,7 @@ function type_stable_test()
   normTPS(hypot(1+1im,2,t3) - hypot(1+1im,2,3)) < tol
 =#
   d = Descriptor(1, 5)
-  t = TPS{Float64}(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -455,7 +455,7 @@ function type_stable_test()
   normTPS(complex(t) - t) < tol
   normTPS(complex(t,t) - (t+im*t)) < tol
 
-  t = TPS{ComplexF64}(t)
+  t = ComplexTPS64(t)
   t[0] = 0.5+0.5im; t[[1]] = 2+2im; t[[2]] = 3+3im; t[[3]] = 4+4im; t[[4]] = 5+5im; t[[5]] = 6+6im
   normTPS(sin(t)^2+cos(t)^2 - 1) < tol
   normTPS(1/sin(t) - csc(t)) < tol
@@ -509,8 +509,8 @@ function type_stable_test()
   normTPS(complex(t) - t) < tol
 
   d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
-  v = @vars(d,dynamic=true)
-  p = @params(d,dynamic=true)
+  v = vars(d)
+  p = prms(d)
   tol = 1e-18
 
   f = sin(v[1])
@@ -726,8 +726,8 @@ function type_stable_test()
   abs(f3[params=[1=>10]] - f3[[0,0,0,10]]) < tol
 
   d = Descriptor(1, 5)
-  t = TPS{Float64}(use=d)
-  ct = TPS{ComplexF64}(t)
+  t = TPS64(d)
+  ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
   ct[0] = 1
@@ -748,7 +748,7 @@ function type_stable_test()
 
   tol = 1e-14
 
-  # TPS{Float64}:
+  # TPS64:
   @FastGTPSA(normTPS(t1 + t2 - t3)) < tol
   @FastGTPSA(normTPS(t2 + t1 - t3)) < tol
   @FastGTPSA(normTPS(t1 + 2 - t3)) < tol
@@ -776,7 +776,7 @@ function type_stable_test()
   @FastGTPSA(normTPS(inv(t3) - 1/t3)) < tol
   @FastGTPSA(normTPS(inv(t3) - 1/3)) < tol
 
-  # TPS{ComplexF64}:
+  # ComplexTPS64:
   @FastGTPSA(normTPS(ct1 + ct2 - ct3)) < tol
   @FastGTPSA(normTPS(ct2 + ct1 - ct3)) < tol
   @FastGTPSA(normTPS(ct1 + (2+2im) - ct3)) < tol
@@ -803,7 +803,7 @@ function type_stable_test()
   @FastGTPSA(normTPS(inv(ct3) - 1/ct3)) < tol
   @FastGTPSA(normTPS(inv(ct3) - 1/(3+3im))) < tol
 
-  # Promotion of TPS{Float64} to TPS{ComplexF64}
+  # Promotion of TPS64 to ComplexTPS64
   @FastGTPSA(normTPS(t1 + ct2 - (1 + (2+2im)))) < tol
   @FastGTPSA(normTPS(ct2 + t1 - (1 + (2+2im)))) < tol
   @FastGTPSA(normTPS(t1 + (2+2im) - (1 + (2+2im)))) < tol
@@ -833,11 +833,11 @@ function type_stable_test()
   tmpidx == 0
 
   d = Descriptor(1, 5)
-  t = TPS{Float64}(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS{Float64}(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -919,9 +919,9 @@ function type_stable_test()
   
 
   v = 0.5+0.5im
-  t = TPS{ComplexF64}(t)
+  t = ComplexTPS64(t)
   t[0] = v
-  ct1 = TPS{ComplexF64}(t)
+  ct1 = ComplexTPS64(t)
   ct1[0] = 1 + 1im
   ct2 = zero(ct1)
   ct2[0] = 2 + 2im
@@ -992,7 +992,7 @@ function type_stable_test()
   @FastGTPSA(normTPS(rect(ct2) - (2*cos(2) + im*2*sin(2)))) < tol
   @FastGTPSA(normTPS(rect(-ct1) - (-1*cos(-1) + im*-1*sin(-1)))) < tol
   #=
-  # Hypot, mixing TPS{Float64} with TPS{ComplexF64}
+  # Hypot, mixing TPS64 with ComplexTPS64
   @FastGTPSA(normTPS(hypot(ct1, ct2, t3) - hypot(1+1im,2+2im,3))) < tol
   @FastGTPSA(normTPS(hypot(ct1, t2, ct3) - hypot(1+1im,2,3+3im))) < tol
   @FastGTPSA(normTPS(hypot(t1, ct2, ct3) - hypot(1,2+2im,3+3im))) < tol
@@ -1020,7 +1020,7 @@ function type_stable_test()
   tmpidx == 0
 
   d = Descriptor(1, 5)
-  t = TPS{Float64}(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -1077,7 +1077,7 @@ function type_stable_test()
   @FastGTPSA(normTPS(complex(t) - t)) < tol
   @FastGTPSA(normTPS(complex(t,t) - (t+im*t))) < tol
 
-  t = TPS{ComplexF64}(t)
+  t = ComplexTPS64(t)
   t[0] = 0.5+0.5im; t[[1]] = 2+2im; t[[2]] = 3+3im; t[[3]] = 4+4im; t[[4]] = 5+5im; t[[5]] = 6+6im
   @FastGTPSA(normTPS(sin(t)^2+cos(t)^2 - 1)) < tol
   @FastGTPSA(normTPS(1/sin(t) - csc(t))) < tol

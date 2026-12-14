@@ -3,31 +3,29 @@
 
 A constructed `TPS` must correspond to some previously defined `Descriptor`. Two "modes" of the `TPS` type may be constructed to determine how the `Descriptor` to use is resolved.  Generally, we recommend using dynamic resolution, both so that code can be precompiled and binaries kept small. 
 
-1. **Dynamic `Descriptor` resolution:** The `Descriptor` is inferred at runtime, based on the passed arguments. A non-constant global variable `GTPSA.desc_current` stores the most recently-defined `Descriptor` to use if no `Descriptor` is inferrable. `GTPSA.desc_current` can also be set manually at any time by the user. Alternatively, the `Descriptor` to use can be provided to the `use` keyword argument of a `TPS` constructor.
+1. **Dynamic `Descriptor` resolution:** The `Descriptor` is stored in each `TPS`, and is passed to the constructor or inferred from the arguments. A non-constant global variable `GTPSA.desc_current` stores the most recently-defined `Descriptor` to use if no `Descriptor` is passed or inferrable. `GTPSA.desc_current` can also be set manually at any time by the user.
 
-| Ctor Call                                | Descriptor                                                      |
-| :-------------------                     | :--------------------------------------------                   |
-| `TPS()`                                  | `GTPSA.desc_current`                                            |
-| `TPS(use=descriptor)`                    | `descriptor`                                                    |
-| `TPS(use=tps1)`                          | That of `tps1`                                                  |
-| `TPS(tps)`                               | That of `tps`                                                   |
-| `TPS(number)`                            | `GTPSA.desc_current`                                            |
-| `TPS(number, use=(descriptor or tps1) )` | `descriptor` or that of `tps1`                                  |
-| `TPS(tps, use=(descriptor or tps1) )`    | `descriptor` or that of `tps1` (copies + changes `Descriptor`!) |
+| Ctor Call                     | Descriptor                                                      |
+| :-------------------          | :--------------------------------------------                   |
+| `TPS64()`                     | `GTPSA.desc_current`                                            |
+| `TPS64(descriptor)`           | `descriptor`                                                    |
+| `TPS64(number)`               | `GTPSA.desc_current`                                            |
+| `TPS64(number, descriptor)`   | `descriptor`                                                    |
+| `TPS64(tps)`                  | That of `tps` (and its resolution mode)                         |
+| `TPS64(tps, descriptor)`      | `descriptor` (copies + changes `Descriptor`!)                   |
 
-The same applies for all of the above constructor calls with the constructors `TPS64(...)` and `ComplexTPS64(...)`. The created type will be a `TPS{T,GTPSA.Dynamic} where {T<:Union{Float64,ComplexF64}}`. Dynamic `Descriptor` resolution will always be type stable, as the `Descriptor` for each `TPS` is not stored in the type definition. E.g., one can have an array with elements of the concrete type `TPS{T,GTPSA.Dynamic}` even though the individual `TPS`s in the array may have differing `Descriptor`s. Another example is typing the field of a struct as `TPS{T,GTPSA.Dynamic}`, so that field can contain `TPS`s of different `Descriptor`s in a type-stable fashion. However, with dynamic `Descriptor` resolution the `use` kwarg must be specified if the `Descriptor` is both not inferrable nor `GTPSA.desc_current` is the desired `Descriptor`. For calls such as `zeros(TPS64, N)` or `TPS64(5.0)`, only `GTPSA.desc_current` can be inferred.
+The same applies to `ComplexTPS64`. The created type will be `TPS64{GTPSA.Dynamic}` or `ComplexTPS64{GTPSA.Dynamic}`. Dynamic `Descriptor` resolution will always be type stable, as the `Descriptor` for each `TPS` is not stored in the type definition. E.g., one can have an array with elements of the concrete type `TPS64{GTPSA.Dynamic}` even though the individual `TPS`s in the array may have differing `Descriptor`s. Another example is typing the field of a struct as `TPS64{GTPSA.Dynamic}`, so that field can contain `TPS`s of different `Descriptor`s in a type-stable fashion. For calls such as `zeros(TPS64, N)` or `TPS64(5.0)`, only `GTPSA.desc_current` can be used.
 
-Note that static `Descriptor` resolution has no knowledge of `GTPSA.desc_current`, nor is the `use` kwarg allowed.
+Note that static `Descriptor` resolution has no knowledge of `GTPSA.desc_current`, nor can a `Descriptor` be passed to its constructors.
 
 2. **Static `Descriptor` resolution:** The `Descriptor` is stored explicitly in the `TPS` type:
 
-| Ctor Call                                | Descriptor                                                     |
-| :-------------------                     | :--------------------------------------------                  |
-| `TPS{descriptor}([number])`              | `descriptor`                                                   |
-| `TPS{descriptor2}(::TPS{T,descriptor1})` | `descriptor2` (copies + changes `Descriptor`!)                 |  
-| `TPS(::TPS{T,descriptor})`               | `descriptor`                                                   |
+| Ctor Call                     | Descriptor                                                     |
+| :-------------------          | :--------------------------------------------                  |
+| `TPS64{descriptor}([number])` | `descriptor`                                                   |
+| `TPS64{descriptor2}(tps)`     | `descriptor2` (copies + changes `Descriptor`!)                 |  
 
-The same applies for all of the above constructor calls with the constructors `TPS64{...}(...)` and `ComplexTPS64{...}(...)`. The created type will be a `TPS{T,descriptor} where {T<:Union{Float64,ComplexF64}}`. Care must be taken with static `Descriptor` resolution to ensure type-stability, and in some cases it may not be possible. However, static resolution has the benefit that the `Descriptor` is stored explicitly in the type. Calls such as `zeros(TPS64{descriptor}, N)` can be made ensuring the `Descriptor` of the output is correct.
+The same applies to `ComplexTPS64`. The created type will be `TPS64{descriptor}` or `ComplexTPS64{descriptor}`. Care must be taken with static `Descriptor` resolution to ensure type-stability, and in some cases it may not be possible. However, static resolution has the benefit that the `Descriptor` is stored explicitly in the type. Calls such as `zeros(TPS64{descriptor}, N)` can be made ensuring the `Descriptor` of the output is correct.
 
 ## Parameters
 GTPSA allows one to explicitly distinguish between *variables* and *parameters*. Generally, a variable would be a dependent variable in a differential equation, and a parameter would be variations in something defining or influencing the system (for example, in a harmonic oscillator with restoring constant ``k``, a "parameter" in the context of `GTPSA.jl` would be ``\Delta k``).

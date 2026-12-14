@@ -10,12 +10,12 @@ that particular thread's buffer in a stack-like manner and "Destructors"
 the stack.
 
 ### Fields
-- `t::Ptr{TPS{T,D}}` -- Pointer to the `TPS` in the buffer in the `Descriptor`
+- `t::Ptr{Cvoid}` -- Pointer to the `TPS` in the buffer in the `Descriptor`
 """
 struct TempTPS{T<:Union{Float64,ComplexF64},D}
-  t::Ptr{TPS{T,D}}
+  t::Ptr{Cvoid}
 
-  function TempTPS{T,D}(in::Union{TPS{<:Number,D},TempTPS{<:Number,D}}) where {T<:Union{Float64,ComplexF64},D}
+  function TempTPS{T,D}(in::Union{TPS{D},TempTPS{<:Number,D}}) where {T<:Union{Float64,ComplexF64},D}
     d = getdesc(in)
     desc = unsafe_load(d.desc)
     ti = T == Float64 ? desc.ti : desc.cti
@@ -35,14 +35,14 @@ struct TempTPS{T<:Union{Float64,ComplexF64},D}
     end
     idx = (Threads.threadid()-1)*DESC_MAX_TMP+tmpidx+1 # Julia is one based with unsafe_load! First this is 0
 
-    t = unsafe_load(Base.unsafe_convert(Ptr{Ptr{TPS{T,D}}}, buf), idx)
+    t = unsafe_load(Base.unsafe_convert(Ptr{Ptr{Cvoid}}, buf), idx)
 
     #println("threadid = ", Threads.threadid(), ", getting temp t[", idx-1,"], incrementing ti[", Threads.threadid()-1, "] = ", tmpidx, "->", tmpidx+1)
     unsafe_store!(ti, tmpidx+Cint(1), Threads.threadid())
     return new{T,D}(t)
   end
 
-  TempTPS{T}(in::Union{TPS{<:Number,D},TempTPS{<:Number,D}}) where {T<:Union{Float64,ComplexF64},D} = TempTPS{T,D}(in)
+  TempTPS{T}(in::Union{TPS{D},TempTPS{<:Number,D}}) where {T<:Union{Float64,ComplexF64},D} = TempTPS{T,D}(in)
 end
 
 # --- "destructors" ---
@@ -55,7 +55,7 @@ function rel_temp!(t::TempTPS{T,D}) where {T,D}
   tmpidx = unsafe_load(ti, Threads.threadid())
   #println("decrementing ti[", Threads.threadid()-1, "] = ", tmpidx, "->", tmpidx-1)
   # Make sure we release this actual temporary
-  @assert unsafe_load(Base.unsafe_convert(Ptr{Ptr{TPS{T,D}}}, buf), (Threads.threadid()-1)*DESC_MAX_TMP+tmpidx) == t.t "This should not have been reached! Please submit an issue to GTPSA.jl with a minimal working example"
+  @assert unsafe_load(Base.unsafe_convert(Ptr{Ptr{Cvoid}}, buf), (Threads.threadid()-1)*DESC_MAX_TMP+tmpidx) == t.t "This should not have been reached! Please submit an issue to GTPSA.jl with a minimal working example"
   
   unsafe_store!(ti, tmpidx-Cint(1), Threads.threadid())
   return
@@ -109,7 +109,7 @@ Base.broadcastable(o::TempTPS) = Ref(o)
 # NOTE: for some reason, merely overloading this function causes allocations 
 # in Julia 1.9. This is not the case in 1.10, so presumably this is a bug.
 # Therefore, allocation tests only are performed on >=1.10
-function Base.setindex!(A::(Array{<:TPS{T}} where {T<:Union{Float64, ComplexF64}}), x::TempTPS, i1::Int)
+function Base.setindex!(A::Array{<:TPS}, x::TempTPS, i1::Int)
   copy!(A[i1], x)
   rel_temp!(x)
 end
@@ -123,9 +123,8 @@ end
 ^(t::TPS, t1::TempTPS) = (pow!(t, t, t1); rel_temp!(t1); return t)
 
 # Note that this Ptr is owned by C and so is safe from GC
-#Base.convert(::Type{Ref{TPS{T,D}}}, t::TempTPS{T,D}) where {T,D} = t.t # convert to Ptr instead of Ref
-Base.cconvert(::Type{Ref{TPS{T}}}, t::TempTPS{T,D}) where {T,D} = t.t #Base.cconvert(Ref{TPS{T,D}}, t)
-#Base.unsafe_convert(::Type{Ptr{TPS{T}}}, r::Base.RefValue{TPS{T,D}}) where {T,D} = Base.unsafe_convert(Ptr{TPS{T,D}}, r)
+Base.cconvert(::Type{Ref{TPS64}}, t::TempTPS{Float64,D}) where {D} = Ptr{TPS64{D}}(t.t)
+Base.cconvert(::Type{Ref{ComplexTPS64}}, t::TempTPS{ComplexF64,D}) where {D} = Ptr{ComplexTPS64{D}}(t.t)
 
 numtype(::Type{<:TempTPS{T}}) where {T} = T
 numtype(::TempTPS{T}) where {T} = T
@@ -140,10 +139,10 @@ promote_rule(::Type{T}, ::Type{TempTPS{Float64,D}}) where {T<:AbstractIrrational
 promote_rule(::Type{T}, ::Type{TempTPS{ComplexF64,D}}) where {T<:AbstractIrrational,D} = TempTPS{ComplexF64,D}
 promote_rule(::Type{T}, ::Type{TempTPS{Float64,D}}) where {T<:Rational,D} = (T <: Real ? TempTPS{Float64,D} : TempTPS{ComplexF64,D})
 promote_rule(::Type{T}, ::Type{TempTPS{ComplexF64,D}}) where {T<:Rational,D} = TempTPS{ComplexF64,D}
-promote_rule(::Type{TempTPS{Float64,D}}, ::Type{TPS{Float64,D}}) where {D} = TempTPS{Float64,D}
-promote_rule(::Type{TempTPS{Float64,D}}, ::Type{TPS{ComplexF64,D}}) where {D} = TempTPS{ComplexF64,D}
-promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{TPS{Float64,D}}) where {D} = TempTPS{ComplexF64,D}
-promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{TPS{ComplexF64,D}}) where {D} = TempTPS{ComplexF64,D}
+promote_rule(::Type{TempTPS{Float64,D}}, ::Type{TPS64{D}}) where {D} = TempTPS{Float64,D}
+promote_rule(::Type{TempTPS{Float64,D}}, ::Type{ComplexTPS64{D}}) where {D} = TempTPS{ComplexF64,D}
+promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{TPS64{D}}) where {D} = TempTPS{ComplexF64,D}
+promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{ComplexTPS64{D}}) where {D} = TempTPS{ComplexF64,D}
 
 getmo(t::TempTPS) = unsafe_load(Base.unsafe_convert(Ptr{LowTempTPS}, t.t)).mo
 

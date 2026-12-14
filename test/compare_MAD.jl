@@ -97,13 +97,13 @@ function c_to_jl_type(type_c, return_type=false)
   elseif occursin("desc_t", type_c)
     type_jl = type_jl * "Desc"
   elseif occursin("ctpsa_t**", type_c)
-    type_jl = type_jl * "Ptr{TPS{ComplexF64}}"
+    type_jl = type_jl * "Ptr{ComplexTPS64}"
   elseif occursin("ctpsa_t", type_c)
-    return_type ? type_jl = type_jl * "Ptr{TPS{ComplexF64}}" : type_jl = type_jl * "Ref{TPS{ComplexF64}}"
+    return_type ? type_jl = type_jl * "Ptr{ComplexTPS64}" : type_jl = type_jl * "Ref{ComplexTPS64}"
   elseif occursin("tpsa_t**", type_c)
-    type_jl = type_jl * "Ptr{TPS{Float64}}"
+    type_jl = type_jl * "Ptr{TPS64}"
   elseif occursin("tpsa_t", type_c)
-    return_type ? type_jl = type_jl * "Ptr{TPS{Float64}}" : type_jl = type_jl * "Ref{TPS{Float64}}"
+    return_type ? type_jl = type_jl * "Ptr{TPS64}" : type_jl = type_jl * "Ref{TPS64}"
   elseif occursin("FILE", type_c)
     type_jl = type_jl * "Cvoid"
   elseif occursin("void", type_c)

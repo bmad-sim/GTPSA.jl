@@ -165,19 +165,19 @@ end
 
 # --- atan2 ---
 
-__t_atan(t1::TPS{Float64},     t2::TPS{Float64})     = (t = TempTPS{Float64}(t1); atan!(t, t1, t2); return t)
-__t_atan(t1::TempTPS{Float64}, t2::TPS{Float64})     = (atan!(t1, t1, t2); return t1)
-__t_atan(t1::TPS{Float64},     t2::TempTPS{Float64}) = (atan!(t2, t1, t2); return t2)
+__t_atan(t1::TPS64,     t2::TPS64)     = (t = TempTPS{Float64}(t1); atan!(t, t1, t2); return t)
+__t_atan(t1::TempTPS{Float64}, t2::TPS64)     = (atan!(t1, t1, t2); return t1)
+__t_atan(t1::TPS64,     t2::TempTPS{Float64}) = (atan!(t2, t1, t2); return t2)
 __t_atan(t1::TempTPS{Float64}, t2::TempTPS{Float64}) = (atan!(t1, t1, t2); rel_temp!(t2); return t1)
 
-function __t_atan(t1::TPS{Float64}, a::Real)
+function __t_atan(t1::TPS64, a::Real)
   t = TempTPS{Float64}(t1)
   clear!(t)
   seti!(t,0,0,a)
   atan!(t, t1, t)
   return t
 end
-function __t_atan(a::Real, t1::TPS{Float64})
+function __t_atan(a::Real, t1::TPS64)
   t = TempTPS{Float64}(t1)
   clear!(t)
   seti!(t,0,0,a)
@@ -226,7 +226,7 @@ end
 end
 end
 
-# --- Unary functions that return TPS{ComplexF64} --- 
+# --- Unary functions that return ComplexTPS64 --- 
 __t_polar(t1::TPS) = (t = TempTPS{complex(numtype(t1))}(t1); polar!(t,t1); return t)
 function __t_polar(t1::TempTPS)
   if numtype(t1) <: Complex
@@ -242,10 +242,10 @@ end
 
 __t_polar(a) = polar(a)
 
-__t_complex(t1::TPS{ComplexF64})     = t1 
+__t_complex(t1::ComplexTPS64)     = t1 
 __t_complex(t1::TempTPS{ComplexF64}) = t1 
 
-__t_complex(t1::TPS{Float64})     = (t = TempTPS{complex(numtype(t1))}(t1); complex!(t,tre=t1); return t);
+__t_complex(t1::TPS64)     = (t = TempTPS{complex(numtype(t1))}(t1); complex!(t,tre=t1); return t);
 __t_complex(t1::TempTPS{Float64}) = (t = TempTPS{complex(numtype(t1))}(t1); complex!(t,tre=t1); rel_temp!(t1); return t);
 
 function __t_complex(tre::RealTPS, tim::RealTPS)

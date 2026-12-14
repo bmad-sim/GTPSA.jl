@@ -210,7 +210,7 @@ the monomial.
 
 # Examples: Variable/Parameter Index:
 ```julia-repl
-julia> d = Descriptor(5, 10; np=2, po=10, to=10); Δx = @vars(d); Δk = @params(d);
+julia> d = Descriptor(5, 10; np=2, po=10, to=10); Δx = vars(TPS64{d}); Δk = prms(TPS64{d});
 
 julia> f = 2*Δx[1]^2*Δx[3] + 3*Δx[1]^2*Δx[2]*Δx[3]*Δx[4]^2*Δx[5]*Δk[1] + 6*Δx[3] + 5
 TPS64{Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)}:
