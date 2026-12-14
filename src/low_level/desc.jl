@@ -43,11 +43,7 @@ the monomials, monomial indexing function, and pre-allocated permanent temporari
 - `dst_n::Cdouble`             -- density count
 - `dst_mu::Cdouble`            -- density mean
 - `dst_var::Cdouble`           -- density variance
-
-- `t::Ptr{Ptr{Cvoid}}`         -- Temporary array contains 8 pointers to `TPS64`s already initialized
-- `ct::Ptr{Ptr{Cvoid}}`        -- Temporary array contains 8 pointers to `ComplexTPS64`s already initialized
-- `ti::Ptr{Cint}`              -- idx of tmp used by each thread (length = # threads)
-- `cti::Ptr{Cint}`             -- idx of tmp used by each thread (length = # threads)                                                                                              
+                                                                                              
 """
 struct Desc
   id::Cint                   
@@ -87,11 +83,6 @@ struct Desc
   dst_n::Cdouble
   dst_mu::Cdouble
   dst_var::Cdouble
-
-  t::Ptr{Ptr{Cvoid}}         
-  ct::Ptr{Ptr{Cvoid}}        
-  ti::Ptr{Cint}              
-  cti::Ptr{Cint}             
 end
 
 """

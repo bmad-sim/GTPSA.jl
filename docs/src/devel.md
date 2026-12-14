@@ -15,7 +15,7 @@ When it comes to managing memory in C via Julia, there are certain intricacies t
 
 The `Descriptor` stores all information about the GTPSA, including the indexing table for indexing specific monomials. This is a static object, only created once for a GTPSA, which all `TPS`s refer to. In C, these structs must exist for the entirety of the program execution. In Julia, because they must not be destroyed when out-of-scope, we wrap these objects in **immutable** structs. In a single program, up to 250 `Descriptor`s can exist simultanouesly, and they can be manually optionally destroyed using `GTPSA.mad_desc_del!`. At program termination all `Descriptor`s are destroyed. Given the significantly large number allowed, as well as the danger of still-existing `TPS` and `Descriptor` structs after destruction, no front-facing interface to the user is given for destroying existing `Descriptor`s.
 
-The `Descriptor` struct simply wraps a C-pointer to a low-level struct called `Desc`: this struct is 1-to-1 equivalent to the C struct `desc` in GTPSA. See the documentation for [`GTPSA.Desc`](@ref) below. By having this struct in Julia, we can `unsafe_load` the struct and get values in the `desc`. For example, to access the first `TPS64` in the buffer of temporaries in the `Descriptor`, we can do
+The `Descriptor` struct simply wraps a C-pointer to a low-level struct called `Desc`: this struct is 1-to-1 equivalent to the C struct `desc` in GTPSA. See the documentation for [`GTPSA.Desc`](@ref) below. By having this struct in Julia, we can `unsafe_load` the struct and get values in the `desc`. For example, to get the number of monomial coefficients of a `TPS`, we can do
 
 
 ```@repl
@@ -25,10 +25,10 @@ import GTPSA: Desc
 d = Descriptor(5,8)
 
 desc = unsafe_load(d.desc) # To access the low-level C struct
-t_jl = unsafe_load(Base.unsafe_convert(Ptr{Ptr{TPS64}}, desc.t), 1) # 1 in Julia = 0 in C
+desc.nc
 ```
 
-In Julia, if we were to then `unsafe_load(t_jl)`, there would in fact be allocations, as its internally creating a copy of the `TPS64` in Julia. This is not well documented in the documentation of `unsafe_load` (see the discussion [here](https://discourse.julialang.org/t/c-struct-garbage-collection-not-run-frequently-enough/116919/27?u=mattsignorelli)).
+Note that `unsafe_load` of a `Ptr` to a mutable struct, e.g. a `TPS64`, allocates, as it internally creates a copy of the `TPS64` in Julia. This is not well documented in the documentation of `unsafe_load` (see the discussion [here](https://discourse.julialang.org/t/c-struct-garbage-collection-not-run-frequently-enough/116919/27?u=mattsignorelli)).
 
 ## TPS
 
@@ -40,7 +40,7 @@ In order to get around these problems, we must allocate the entire mutable `TPS`
 
 Sounds simple enough, right? If only! In the GTPSA C code, the `coef` member array is something called a [flexible array member](https://en.wikipedia.org/wiki/Flexible_array_member). This is great in C, because instead of the struct storing a pointer to an array (which would cause an indirection every time the `coef` array is accessed in a `TPS`), it actually stores the array right there in the struct, with variable size. This gives some performance gains. In Julia, there is no such analog. For those who know about `StaticArrays.jl`, you might think an `SVector` could work, but surprise, it doesn't because you cannot mutate the fields of an `SVector` and neither can the C code.
 
-So the only solution it seems is to change the actual C struct in `mad_tpsa_impl.h` and `mad_ctpsa_impl.h` to use regular arrays for `coef` instead of flexible array members, and indeed this is what is done for `GTPSA.jl`. There is a tiny speed reduction due to the indirection of accessing `coef`, however the benefits of Julia's garbage collector knowing how much memory it's using, and keeping memory usage sane, is worth the very tiny cost.
+So the only solution it seems is to change the actual C struct in `mad_tpsa_impl.h` and `mad_ctpsa_impl.h` to use regular arrays for `coef` instead of flexible array members, and indeed this is what is done for `GTPSA.jl`. For the `TPS`s created by the C library itself (e.g. its own temporaries), the coefficients are still allocated in the same block as the struct, right after it, and `coef` points to them. There is a tiny speed reduction due to the indirection of accessing `coef`, however the benefits of Julia's garbage collector knowing how much memory it's using, and keeping memory usage sane, is worth the very tiny cost.
 
 On the Julia side, it turns out you cannot just use a regular `Vector` for the `coef` array in the `TPS` struct, because Julia's `Vector` structs are quite complex and play a lot of tricks. You might actually be able to use an `MVector` from `StaticArrays`, however using this struct might make `GTPSA.jl` significantly more complex because the size of the array has to be known at compile-time or else you suffer the drastic performance reductions caused by type-instabilities. The complexity of using this could be checked at some point in the future.
 
@@ -48,16 +48,18 @@ The decided solution was to, in the Julia, `@ccall jl_malloc` for the `coef` arr
 
 When `@ccall` is used, the arguments are `Base.unsafe_convert`ed to the corresponding specified argument types. Therefore, for `TPS` all we had to do then was define
 ```julia
-Base.unsafe_convert(::Type{Ptr{TPS{T}}}, t::TPS{T}) where {T} = Base.unsafe_convert(Ptr{TPS{T}},pointer_from_objref(t))
+Base.unsafe_convert(::Type{Ptr{TPS64}}, t::TPS64) = Base.unsafe_convert(Ptr{TPS64},pointer_from_objref(t))
 ```
  and now we can pass our `TPS` structs to C using `@ccall`.
 
 
 ## TempTPS
 
-Because `unsafe_load` of a `Ptr{<:TPS}` creates a copy and allocates, we cannot treat the constant buffer of pre-allocated temporaries in the `Descriptor` as bona-fide `TPS`s. Note that the memory addresses of the temporaries in the buffer are constant and do not need to be cleaned up; they are **immutable!**. The temporaries, which we give the type `GTPSA.TempTPS`, do not have any of the problems of just wrapping a pointer as do the `TPS`s, and so that's what they are. Also in Julia, in order to access the fields of a `TempTPS` (e.g. `mo`) via `unsafe_load` without allocating, we need an immutable struct having the same structure as `TPS`. This is the purpose of `GTPSA.LowTempTPS`. We need to use the `mo` field for `@FastGTPSA` to finally allocate the result `TPS` with the `mo` of the result `TempTPS`.
+The temporaries used by `@FastGTPSA` are `TPS`s kept in a stack owned by the current task, one stack per `Descriptor` and number type (stored in `task_local_storage()`). Because `unsafe_load` of a `Ptr{<:TPS}` creates a copy and allocates, we do not pass the temporaries around as `TPS`s, but as the immutable `GTPSA.TempTPS`, which holds a pointer to the `TPS` in the stack and a reference to the stacks it belongs to. Taking a temporary takes the next `TPS` of the stack (allocating a new one if all are in use, which only happens the first time an expression needs it), and releasing it gives it back. Because each task has its own stacks, tasks and threads never share temporaries, also if a task yields (and so may change thread) in the middle of an expression. To find the stacks of the current task quickly, the last ones found on each thread are cached: a task can only change thread when it yields, so the entry of a thread is only used by the task running on it, and it is checked to belong to that task.
 
-As with `TPS`, we also had to define `Base.unsafe_convert` for `TempTPS` so we can `@ccall`. In this case, the `unsafe_convert` returns the member `Ptr` of the `TempTPS`.
+In Julia, in order to access the fields of a `TempTPS` (e.g. `mo`) via `unsafe_load` without allocating, we need an immutable struct having the same structure as `TPS`. This is the purpose of `GTPSA.LowTempTPS`. We need to use the `mo` field for `@FastGTPSA` to finally allocate the result `TPS` with the `mo` of the result `TempTPS`.
+
+As with `TPS`, we also had to define `Base.cconvert` for `TempTPS` so we can `@ccall`. In this case, it returns the member `Ptr` of the `TempTPS`.
 
 ```@docs
 GTPSA.TempTPS
@@ -69,8 +71,8 @@ All operators have an in-place, mutating version specified with a bang (!). Thes
 
 ```julia
 # Internal constants to aid multiple dispatch including temporaries 
-const RealTPS = Union{TempTPS64, TPS64}
-const ComplexTPS = Union{TempComplexTPS64, ComplexTPS64}
+const RealTPS{D} = Union{TempTPS{Float64,D}, TPS64{D}}
+const ComplexTPS{D} = Union{TempTPS{ComplexF64,D}, ComplexTPS64{D}}
 ```
 
 All this does is enforce correct types for the in-place functions, while keeping the notation/code simple. 
@@ -92,8 +94,8 @@ However, this can be misleading to those C inputs which require `*tpsa`, e.g. al
 
  However, in some cases, one might have only a single `TPS64` and would like the call the corresponding map functions without having to allocate an array. After some experimenting, I've found the following overrides to gives zero allocations:
 ```julia
-Base.unsafe_convert(::Type{Ptr{TPS{T}}}, r::Base.RefValue{Ptr{Nothing}}) where {T} = Base.unsafe_convert(Ptr{TPS{T}}, Base.unsafe_convert(Ptr{Cvoid}, r))
-Base.cconvert(::Type{Ptr{TPS{T}}}, t::TPS{T}) where {T} = Ref(pointer_from_objref(t))
+Base.unsafe_convert(::Type{Ptr{TPS64}}, r::Base.RefValue{Ptr{TPS64{D}}}) where {D} = Base.unsafe_convert(Ptr{TPS64}, Base.unsafe_convert(Ptr{TPS64{D}}, Base.unsafe_convert(Ptr{Cvoid}, r)))
+Base.cconvert(::Type{Ptr{TPS64}}, t::TPS64{D}) where {D} = Ref(Base.unsafe_convert(Ptr{TPS64{D}}, pointer_from_objref(t)))
 ```
 NOTE: We need to have a `GC.@preserve` before the cconvert to keep `t` valid! As such, you will see in all map functions a call to `GC.@preserve`. 
 

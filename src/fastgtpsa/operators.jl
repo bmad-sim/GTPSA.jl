@@ -289,40 +289,11 @@ __t_normTPS(t1::TempTPS{ComplexF64}) = (nrm = mad_ctpsa_nrm(t1); rel_temp!(t1); 
 
 __t_normTPS(a) = normTPS(a)
 
-# Comparison operators
-for t = (:(<), :(<=), :isless, :(==))
+# Comparison operators (as for TPSs)
+for t = (:(<), :(<=), :isless, :(==), :isequal)
 @eval begin
-function $t(t1::TempTPS, t2::TempTPS)
-  out = ($t)(geti(t1, 0), geti(t2, 0))
-  rel_temp!(t1)
-  rel_temp!(t2)
-  return out
-end
-
-function $t(t1::TempTPS, a::Number)
-  out = ($t)(geti(t1, 0), a)
-  rel_temp!(t1)
-  return out
-end
-
-function $t(a::Number, t1::TempTPS)
-  out = ($t)(a, geti(t1, 0))
-  rel_temp!(t1)
-  return out
-end
-
-function $t(t1::TempTPS, t2::TPS)
-  out = ($t)(geti(t1, 0), geti(t2, 0))
-  rel_temp!(t1)
-  return out
-end
-
-function $t(t1::TPS, t2::TempTPS)
-  out = ($t)(geti(t1, 0), geti(t2, 0))
-  rel_temp!(t2)
-  return out
-end
-
+$t(t1::TempTPS, t2::TempTPS) = (out = cmp_tps($t, t1, t2); rel_temp!(t1); rel_temp!(t2); return out)
+$t(t1::TempTPS, a::Number) = (out = cmp_tps($t, t1, a); rel_temp!(t1); return out)
+$t(a::Number, t1::TempTPS) = (out = cmp_tps($t, a, t1); rel_temp!(t1); return out)
 end
 end
-

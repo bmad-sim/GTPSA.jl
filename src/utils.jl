@@ -3,8 +3,7 @@ numvars(t::TPS{Dynamic}) = unsafe_load(t.d).nv
 numparams(t::TPS{Dynamic}) = unsafe_load(t.d).np
 numnn(t::TPS{Dynamic}) = unsafe_load(t.d).nn
 
-getdesc(t::TempTPS{Float64,Dynamic}) = Descriptor(mad_tpsa_desc(t))
-getdesc(t::TempTPS{ComplexF64,Dynamic}) = Descriptor(mad_ctpsa_desc(t))
+getdesc(t::TempTPS{<:Number,Dynamic}) = Descriptor(t.p.d)
 
 getdesc(::TPS{D}) where {D} = D
 numvars(::TPS{D}) where {D} = unsafe_load(D.desc).nv

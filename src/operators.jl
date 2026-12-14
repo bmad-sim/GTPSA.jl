@@ -92,40 +92,39 @@ end
 # Index of the first coefficient where x and y differ (by eq0 for the scalar part, eq for the 
 # others), or -1 if none
 function firstdiff(eq0, eq, x, y)
-  x isa TPS && y isa TPS && getdesc(x) != getdesc(y) &&
+  x isa TPSType && y isa TPSType && getdesc(x) != getdesc(y) &&
     error("Cannot compare TPSs with different Descriptors")
-  t = x isa TPS ? x : y
-  eq0(x isa TPS ? geti(x, 0) : x, y isa TPS ? geti(y, 0) : y) || return 0
-  for i in 1:numcoefs(t)-1
-    eq(x isa TPS ? geti(x, i) : zero(x), y isa TPS ? geti(y, i) : zero(y)) || return i
+  t = x isa TPSType ? x : y
+  eq0(coef(x, 0), coef(y, 0)) || return 0
+  for i in 1:len(t)-1
+    eq(coef(x, i), coef(y, i)) || return i
   end
   return -1
 end
-coef(x::TPS, i) = geti(x, i)
-coef(x::Number, i) = i == 0 ? x : zero(x)
+coef(x, i) = x isa TPSType ? geti(x, i) : (i == 0 ? x : zero(x))
 
 isequal_number(a, b) = iszero(a) && iszero(b)
+
+cmp_tps(::typeof(==), x, y) = firstdiff(==, ==, x, y) < 0
+cmp_tps(::typeof(isequal), x, y) = 
+  firstdiff(isequal, x isa TPSType && y isa TPSType ? isequal : isequal_number, x, y) < 0
+cmp_tps(::typeof(<), x, y) = (i = firstdiff(==, ==, x, y); i >= 0 && coef(x, i) < coef(y, i))
+cmp_tps(::typeof(<=), x, y) = (i = firstdiff(==, ==, x, y); i < 0 || coef(x, i) < coef(y, i))
+cmp_tps(::typeof(isless), x, y) = 
+  (i = firstdiff(isequal, isequal, x, y); i >= 0 && isless(coef(x, i), coef(y, i)))
 
 # TPS64 is a Real: the other Real types resolve ambiguities with Base
 for (T1, T2) in ((:TPS64, :TPS64), (:TPS64, :Real), (:Real, :TPS64), (:TPS64, :AbstractFloat), 
                  (:AbstractFloat, :TPS64), (:TPS64, :AbstractIrrational), 
-                 (:AbstractIrrational, :TPS64))
-@eval begin
-<(x::$T1, y::$T2) = (i = firstdiff(==, ==, x, y); i >= 0 && coef(x, i) < coef(y, i))
-<=(x::$T1, y::$T2) = (i = firstdiff(==, ==, x, y); i < 0 || coef(x, i) < coef(y, i))
-isless(x::$T1, y::$T2) =
-  (i = firstdiff(isequal, isequal, x, y); i >= 0 && isless(coef(x, i), coef(y, i)))
-end
+                 (:AbstractIrrational, :TPS64)), op in (:<, :<=, :isless)
+  @eval $op(x::$T1, y::$T2) = cmp_tps($op, x, y)
 end
 
 for (T1, T2) in ((:TPS, :TPS), (:TPS, :Number), (:Number, :TPS), (:TPS64, :TPS64), (:TPS64, :Real),
                  (:Real, :TPS64), (:TPS64, :AbstractFloat), (:AbstractFloat, :TPS64), 
                  (:TPS64, :AbstractIrrational), (:AbstractIrrational, :TPS64), (:TPS64, :Complex),
-                 (:Complex, :TPS64))
-@eval begin
-==(x::$T1, y::$T2) = firstdiff(==, ==, x, y) < 0
-isequal(x::$T1, y::$T2) = firstdiff(isequal, $(T1 == T2 ? :isequal : :isequal_number), x, y) < 0
-end
+                 (:Complex, :TPS64)), op in (:(==), :isequal)
+  @eval $op(x::$T1, y::$T2) = cmp_tps($op, x, y)
 end
 
 Base.hash(t::TPS, h::UInt) = hash(geti(t, 0), h)
@@ -135,7 +134,8 @@ isnan(t1::TPS) = isnan(geti(t1, 0))
 isfinite(t1::TPS) = isfinite(geti(t1, 0))
 isinteger(t1::TPS) = isinteger(geti(t1, 0))
 eps(t1::TPS) = eps(numtype(t1))
-Base.rtoldefault(::Union{T,Type{T}}) where {T<:TPS} = Base.rtoldefault(real(numtype(T))) # as ForwardDiff
+# As ForwardDiff:
+Base.rtoldefault(::Union{T,Type{T}}) where {T<:TPS} = Base.rtoldefault(real(numtype(T)))
 floatmin(t1::TPS) = floatmin(numtype(t1))
 floatmax(t1::TPS) = floatmax(numtype(t1))
 signbit(t1::TPS) = signbit(geti(t1, 0))
