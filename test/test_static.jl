@@ -1544,11 +1544,6 @@ end
   @test GTPSA.checktemps()
 end
 
-# NOTE: for some reason merely overloading Base.setindex!(A::Array{T}, x::TempTPS, i1::Int) where {T<:TPS},
-# in Julia 1.9 causes allocations. This is not the case in 1.10, so presumably this is a bug.
-# Therefore, allocation tests only are performed on >=1.10
-if VERSION >= v"1.10"
-
 @testset "Static: FastGTPSA - Allocations" begin
   d = Descriptor(1, 5)
   t = TPS64{d}()
@@ -2178,7 +2173,6 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = complex($t) - $t)).allocs == 0
 
   @test GTPSA.checktemps()
-end
 end
 
 @testset "Static: FastGTPSA - Broadcasting" begin
@@ -4016,7 +4010,7 @@ end
     y170 = complex($t) - $t
   end
 
-  @test VERSION < v"1.10" || a1.allocs == 170*2
+  @test a1.allocs == 170*2
   a2 = @benchmark @FastGTPSA! begin
     $x[1  ]= $t1 + $t2 - $t3
     $x[2  ]= $t2 + $t1 - $t3
@@ -4189,7 +4183,7 @@ end
     $x[169] = angle($t) - atan(imag($t),real($t))
     $x[170] = complex($t) - $t
   end
-  @test VERSION < v"1.10" || a2.allocs == 0
+  @test a2.allocs == 0
 
   t = ComplexTPS64{d}()
   t[0] = 0.5+0.5im
@@ -4328,7 +4322,7 @@ end
     y246 = hypot(1,t2,3+3im) - hypot(1,2,3+3im)
     y247 = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
-  @test VERSION < v"1.10" || a1.allocs == 50*2
+  @test a1.allocs == 50*2
 
   a2 = @benchmark @FastGTPSA! begin
     $x[171] = sqrt($t) - sqrt($v)
@@ -4412,7 +4406,7 @@ end
     x[246] = hypot(1,t2,3+3im) - hypot(1,2,3+3im)
     x[247] = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
-  @test VERSION < v"1.10" || a2.allocs == 0
+  @test a2.allocs == 0
 
   @test normTPS(y1 ) < tol
   @test normTPS(y2 ) < tol

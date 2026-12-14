@@ -525,7 +525,7 @@ Inverts the `TPS` map `m1` and sets `m` equal to the result. The scalar part of
 `m1` is ignored, so the user is responsible for ensuring the coordinate system 
 is correct by either translating `m` or translating the coordinate system.
 
-Also see `GTPSA.inv`, which only acts on `AbstractArray{<:TPS}` types.
+Also see `GTPSA.inv`, which only acts on `AbstractVector{<:TPS}` types.
 
 # Arguments
 - `m::AbstractArray{<:TPS}`
@@ -550,7 +550,7 @@ function inv!(m::AbstractArray{<:TPS}, m1::AbstractArray{<:TPS})
 end
 
 """
-    inv(m1::AbstractArray{<:TPS})
+    inv(m1::AbstractVector{<:TPS})
 
 Returns the inverse of the `TPS` map `m1`. The scalar part of `m1` is ignored, 
 so the user is responsible for ensuring the coordinate system is correct by 
@@ -560,7 +560,7 @@ either translating `m` or translating the coordinate system.
 regular `Number` function `inv`, which should calculate `1/x` instead.
 To invert a single `TPS` function, call `first(inv([f]))`.
 """
-function inv(m1::AbstractArray{<:TPS})
+function inv(m1::AbstractVector{<:TPS})
   m = zero(m1)
   inv!(m, m1)
   return m

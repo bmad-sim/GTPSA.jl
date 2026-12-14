@@ -75,7 +75,6 @@ for TPST in (:TPS64, :ComplexTPS64)
 $TPST{D}(d::Union{Descriptor,Nothing}=nothing) where {D} =
   $TPST{D}(resolve_desc(D, d).desc, MAD_TPSA_DEFAULT)
 
-
 # Copy, changing the Descriptor if different
 function $TPST{D}(t1::TPS, d::Union{Descriptor,Nothing}=nothing) where {D}
   desc = D == Dynamic && isnothing(d) ? getdesc(t1) : resolve_desc(D, d)

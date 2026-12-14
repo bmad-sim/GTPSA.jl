@@ -1552,11 +1552,6 @@ end
   @test_opt benchmark_GTPSA3()
 end
 
-# NOTE: for some reason merely overloading Base.setindex!(A::Array{T}, x::TempTPS, i1::Int) where {T<:TPS},
-# in Julia 1.9 causes allocations. This is not the case in 1.10, so presumably this is a bug.
-# Therefore, allocation tests only are performed on >=1.10
-if VERSION >= v"1.10"
-
 @testset "Dynamic: FastGTPSA - Allocations" begin
   d = Descriptor(1, 5)
   t = TPS64(d)
@@ -2186,7 +2181,6 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = complex($t) - $t)).allocs == 0
 
   @test GTPSA.checktemps()
-end
 end
 
 @testset "Dynamic: FastGTPSA - Broadcasting" begin
@@ -3617,7 +3611,9 @@ end
 warmtemps(t, n=10) =
   (ts = [GTPSA.TempTPS{GTPSA.numtype(t)}(t) for i in 1:n]; foreach(GTPSA.rel_temp!, reverse(ts)))
 
-@testset "Dynamic: FastGTPSA - Block + Block Allocations" begin
+# In a function: for a large block of top-level code, @allocations also counts allocations of
+# Julia itself on Julia 1.13 (not on 1.10)
+function block_allocations()
   d = Descriptor(3, 7); x = vars(d); y= rand(3)
   tol = 1e-14
   @FastGTPSA begin
@@ -3856,7 +3852,7 @@ warmtemps(t, n=10) =
     y170 = complex(t) - t
   end
 
-  @test VERSION < v"1.10" || a1 == 170*2
+  @test a1 == 170*2
   a2 = @allocations @FastGTPSA! begin
     x[1  ]= t1 + t2 - t3
     x[2  ]= t2 + t1 - t3
@@ -4029,7 +4025,7 @@ warmtemps(t, n=10) =
     x[169] = angle(t) - atan(imag(t),real(t))
     x[170] = complex(t) - t
   end
-  @test VERSION < v"1.10" || a2 == 0
+  @test a2 == 0
 
   t = ComplexTPS64()
   t[0] = 0.5+0.5im
@@ -4117,7 +4113,7 @@ warmtemps(t, n=10) =
     y246 = hypot(1,t2,3+3im) - hypot(1,2,3+3im)
     y247 = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
-  @test VERSION < v"1.10" || a1 == 50*2
+  @test a1 == 50*2
 
   a2 = @allocations @FastGTPSA! begin
     x[171] = sqrt(t) - sqrt(v)
@@ -4203,7 +4199,7 @@ warmtemps(t, n=10) =
     x[247] = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
 
-  @test VERSION < v"1.10" || a2 == 0
+  @test a2 == 0
 
   @test normTPS(y1 ) < tol
   @test normTPS(y2 ) < tol
@@ -4703,6 +4699,10 @@ warmtemps(t, n=10) =
   @test normTPS(x[246]) < tol
   @test normTPS(x[247]) < tol
   @test normTPS(x[248]) < tol
+end
+
+@testset "Dynamic: FastGTPSA - Block + Block Allocations" begin
+  block_allocations()
 end
 
 @testset "Dynamic: FastGTPSA - Block Broadcasting" begin
@@ -5925,4 +5925,24 @@ end
     end
   end
   @test all(ok)
+end
+
+@testset "Dynamic: Arrays of TPS" begin
+  d = Descriptor(2, 2)
+  x = vars(d)
+  # No defaulting of the abstract TPS64 to TPS64{GTPSA.Dynamic} in Array constructors, but in zeros
+  @test typeof(Array{TPS64}(undef, 2)) == Vector{TPS64}
+  @test typeof(zeros(TPS64, 2)) == Vector{TPS64{GTPSA.Dynamic}}
+  @test typeof(ones(ComplexTPS64, 2, 2)) == Matrix{ComplexTPS64{GTPSA.Dynamic}}
+  z = zeros(TPS64, 2)
+  @test z[1] !== z[2]
+  # one and inv of a matrix are the identity matrix and the matrix inverse (inv of a vector is
+  # the map inverse)
+  M = [2+x[1] 1+0*x[1]; 0.5+0*x[1] 3+x[2]]
+  @test one(M) == [1 0; 0 1]
+  Mi = inv(view(M, :, :))
+  @test [scalar(p) for p in M*Mi] ≈ [1 0; 0 1]
+  @test one(x) == [1, 1]
+  m = x + [x[2]^2, x[1]^2]
+  @test all(normTPS.(compose(inv(m), m) - x) .< 1e-14)
 end

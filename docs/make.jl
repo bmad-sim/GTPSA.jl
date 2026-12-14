@@ -12,6 +12,7 @@ makedocs(
     "Home" => "index.md",
     "Quickstart Guide" => "quickstart.md",
     "Advanced Usage" => "advanced.md",
+    "Upgrading to v2" => "upgrade.md",
     "Manual" => ["man/a_toc.md",
                  "man/b_descriptor.md", 
                  "man/c_tps.md",

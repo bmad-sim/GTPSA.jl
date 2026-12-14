@@ -12,7 +12,8 @@ copy(t1::TPS) = (t = zero(t1); copy!(t, t1); return t)
 deepcopy_internal(t::TPS, stackdict::IdDict) = get!(()->copy(t), stackdict, t)::typeof(t)
 
 # --- one ---
-function one(t::AbstractArray{<:TPS})
+# (A vector: one of a matrix is the identity matrix)
+function one(t::AbstractVector{<:TPS})
   return map(ti->one(ti), t)
 end
 
@@ -22,16 +23,6 @@ function one(t1::TPS)
   return t
 end
 
-# --- array override ---
-# If one specifies Array{TPS64,N}, make it default to Array{TPS64{GTPSA.Dynamic},N}
-for TPST in (:TPS64, :ComplexTPS64)
-@eval begin
-Base.Array{$TPST,N}(::UndefInitializer, d::Vararg{Int,N}) where {N} =
-  Array{$TPST{Dynamic},N}(undef, d...)
-Base.convert(::Type{U}, a::AbstractArray) where {U<:Array{$TPST}} = U(a)
-end
-end
-
 # --- zeros and ones (taken from Base.array.jl) --- 
 # We overload this because we want each element of the array to be a separate allocated TPS
 for (fname, felt) in ((:zeros, :zero), (:ones, :one))
@@ -39,26 +30,18 @@ for (fname, felt) in ((:zeros, :zero), (:ones, :one))
       $fname(::Type{T}, dims::Base.DimOrInd...) where {T<:TPS} = $fname(T, dims)
       $fname(::Type{T}, dims::NTuple{N, Union{Integer, Base.OneTo}}) where {T<:TPS,N} = $fname(T, map(to_dim, dims))
       function $fname(::Type{T}, dims::NTuple{N, Integer}) where {T<:TPS,N}
-          #=if !isconcretetype(T)
-            T1 = T{Dynamic}
-          else
-            T1 = T
-          end=#
-          a = Array{T,N}(undef, dims)
+          T1 = isconcretetype(T) ? T : T{Dynamic} # zeros(TPS64, n) has TPS64{GTPSA.Dynamic}s
+          a = Array{T1,N}(undef, dims)
           for idx in eachindex(a)
-            a[idx] = $felt(T)
+            a[idx] = $felt(T1)
           end
           return a
       end
       function $fname(::Type{T}, dims::Tuple{}) where {T<:TPS}
-          #=if !isconcretetype(T)
-            T1 = T{Dynamic}
-          else
-            T1 = T
-          end=#
-          a = Array{T}(undef)
+          T1 = isconcretetype(T) ? T : T{Dynamic}
+          a = Array{T1}(undef)
           for idx in eachindex(a)
-            a[idx] = $felt(T)
+            a[idx] = $felt(T1)
           end
           return a
       end

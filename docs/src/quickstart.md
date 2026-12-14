@@ -324,19 +324,7 @@ t3 = ComplexTPS64(); t4 = ComplexTPS64(); @gensym w;
 
 ```
 
-Both macros are also compatible with broadcasted, vectorized operators:
-
-```@repl
-using GTPSA, BenchmarkTools # hide
-d = Descriptor(3, 7); Δx = vars(d); y = rand(3);
-@btime @FastGTPSA begin
-        out = @. $Δx^3*sin($y)/log(2+$Δx)-exp($Δx*$y)*im;
-       end;
-out = zeros(ComplexTPS64, 3); # pre-allocate
-@btime @FastGTPSA! begin
-        @. $out = $Δx^3*sin($y)/log(2+$Δx)-exp($Δx*$y)*im;
-       end;
-```
+Broadcasted, vectorized expressions (with `f.(x)`, `.+`, `.=` or `@.`) are not rewritten by the macros: they are evaluated as usual.
 
 The advantages of using the macros become especially apparent in more complicated systems. See our [example](https://github.com/bmad-sim/GTPSA.jl/blob/main/benchmark/track.jl) where we observed a significant speedup.
 

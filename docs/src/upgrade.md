@@ -1,0 +1,72 @@
+# Upgrading to v2
+
+GTPSA.jl v2 uses the GTPSA C library of MAD-NG of December 2026 (`GTPSA_jll` v2), and cleans up the interface. This page lists what changes for code written for v1.
+
+## Descriptor
+
+In v1, `mo` was the truncation order of the whole monomial, and the parameters part was truncated at `po`. In v2, as in MAD-NG, `mo` is the truncation order of the variables part, and the whole monomial is truncated at `to`, which is `mo+po` by default. Monomials with two or more parameters are truncated at `ko`, which is 1 by default: there are no cross terms between parameters unless `ko` is set. See [`Descriptor`](@ref descriptor).
+
+| v1                                      | v2                                                                   |
+| :--------------------                   | :--------------------                                                |
+| `Descriptor(nv, mo)`                    | `Descriptor(nv, mo)`                                                 |
+| `Descriptor(nv, mo, np, po)`            | `Descriptor(nv, mo; np=np, po=po, ko=po, to=mo)`                     |
+| `Descriptor(vos, mo)`                   | `Descriptor(length(vos), mo; no=vos)`                                |
+| `Descriptor(vos, mo, pos, po)`          | `Descriptor(length(vos), mo2; np=length(pos), po=po2, ko=po2, to=mo2, no=[vos; pos])`, with `mo2 = max(mo, maximum(vos), maximum(pos))` and `po2 = max(po, maximum(pos))` |
+
+The v2 calls in the right column give exactly the same monomials as the v1 calls.
+
+## Types and constructors
+
+`TPS64` and `ComplexTPS64` are now two types, so that `TPS64` can be a subtype of `Real`. `TPS{D}` is either of them. See [`TPS64`, `ComplexTPS64`](@ref tps).
+
+| v1                                      | v2                                                                   |
+| :--------------------                   | :--------------------                                                |
+| `TPS{Float64,D}`, `TPS64{D}`            | `TPS64{D}`                                                           |
+| `TPS{ComplexF64,D}`, `ComplexTPS64{D}`  | `ComplexTPS64{D}`                                                    |
+| `TPS{T,D}` in generic code              | `TPS{D}` in signatures, `GTPSA.tpstype(T, D)` for the type of a number type `T` |
+| `TPS(x)`, `TPS{Float64}(x)`             | `TPS64(x)`, or `ComplexTPS64(x)` for a complex `x`                   |
+| `TPS64(use=d)`, `TPS64(x, use=d)`       | `TPS64(d)`, `TPS64(x, d)`                                            |
+| `TPS64(t, use=d)`                       | `TPS64(t, d)`                                                        |
+| `use=t` (the `Descriptor` of a `TPS` `t`) | `GTPSA.getdesc(t)`                                                 |
+| `TPS{d}(x)`                             | `TPS64{d}(x)`                                                        |
+| `TPS64 <: Number`                       | `TPS64 <: Real`                                                      |
+
+`Array{TPS64}(undef, n)` and `TPS64[a, b]` now give arrays with the abstract element type `TPS64`, as for any parametric type. `zeros(TPS64, n)` and `ones(TPS64, n)` still give `Vector{TPS64{GTPSA.Dynamic}}`, and `TPS64{GTPSA.Dynamic}[a, b]` gives a concrete element type.
+
+## Variables, parameters and monomials
+
+`params` is renamed to `prms` (MAD-NG's abbreviation), because `params` is exported by other packages (`BenchmarkTools.jl`, `Distributions.jl`, `Flux.jl`). The macros `@vars` and `@params` are replaced by functions. See [`vars`, `prms`](@ref varsparams).
+
+| v1                                      | v2                                                                   |
+| :--------------------                   | :--------------------                                                |
+| `vars(d)`, `params(d)`                  | `vars(d)`, `prms(d)`                                                 |
+| `complexvars(d)`, `complexparams(d)`    | `vars(ComplexTPS64, d)`, `prms(ComplexTPS64, d)`                     |
+| `@vars(d)`, `@params(d)`                | `vars(TPS64{d})`, `prms(TPS64{d})`                                   |
+| `@vars(d, complex=true)`                | `vars(ComplexTPS64{d})`                                              |
+| `@vars(d, dynamic=true)`                | `vars(d)`                                                            |
+| `mono(i, use=d)`                        | `mono(i, d)`                                                         |
+| `complexmono(i)`                        | `mono(ComplexTPS64, i)`                                              |
+
+## Comparisons
+
+The comparison operators now work as for the `Dual` numbers of `ForwardDiff.jl`:
+
+| Operator                  | v1                         | v2                                                      |
+| :--------------------     | :--------------------      | :--------------------                                   |
+| `==`                      | scalar parts               | all coefficients                                        |
+| `isequal`                 | all coefficients           | all coefficients                                        |
+| `<`, `<=`, `isless`       | scalar parts               | all coefficients, in order of the monomial index (the scalar part first) |
+| `≈`                       | scalar parts               | not overloaded: the scalar parts, and the other coefficients if both scalar parts are zero |
+| `hash`                    | not defined                | that of the scalar part                                 |
+
+To compare only the scalar parts, use `scalar(a) == scalar(b)`. Comparing `TPS`s with different `Descriptor`s is an error. `<` and `isless` are not defined for `ComplexTPS64`, as for `Complex`.
+
+## `@FastGTPSA`
+
+- The temporaries are owned by each task, so `@FastGTPSA` can be used in any number of tasks and threads. The first evaluation in a task allocates the temporaries it needs.
+- Broadcasted expressions (with `f.(x)`, `.+`, `.=` or `@.`) are no longer rewritten: they are evaluated as usual.
+
+## Other changes
+
+- `one` of a matrix of `TPS`s is the identity matrix, and `inv` of a matrix of `TPS`s is the matrix inverse. On a vector of `TPS`s (a map), `one` and `inv` are unchanged.
+- Julia v1.10 or later is required.

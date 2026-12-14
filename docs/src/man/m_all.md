@@ -6,10 +6,12 @@ tan, csc, sec, cot, sinc, sinh, cosh, tanh, csch, sech, coth, asin,
 acos, atan, acsc, asec, acot, asinh, acosh, atanh, acsch, asech, 
 acoth, zero, zeros, one, ones, real, imag, conj, angle, complex, 
 promote_rule, getindex, setindex!, ==, <, >, <=, >=, !=, isequal, 
-isless, isinf, isnan, show, copy, copy!, lastindex, firstindex, 
-rand, unsafe_convert, eps, floatmin, floatmax, signbit, isapprox,
-sincos
+isless, hash, isinf, isnan, isfinite, isinteger, show, copy, copy!, 
+lastindex, firstindex, rand, unsafe_convert, eps, floatmin, floatmax, 
+signbit, sincos
 ```
+
+The comparison operators work as for the `Dual` numbers of `ForwardDiff.jl`: `==` and `isequal` compare all monomial coefficients, and `<`, `<=` and `isless` compare the coefficients in order of the monomial index, the scalar part first. A number compares as a `TPS` with only a scalar part. `isapprox` (`≈`) is not overloaded; as for `Dual` numbers, it compares the scalar parts, and the other coefficients only matter if both scalar parts are zero. `isinf`, `isnan`, `isfinite` and `isinteger` apply to the scalar part.
 
 `zeros` and `ones` are overloaded from Base so that allocated `TPS`s are placed in each element. Because of the mutability of `TPS`, if we didn't explicity overload these functions every element would correspond to the exact same heap-allocated TPS.
 

@@ -14,7 +14,7 @@ SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 GTPSA_jll = "2"
 MacroTools = "0.5.16"
 SpecialFunctions = "2"
-julia = "1.9"
+julia = "1.10"
 
 [extras]
 BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
