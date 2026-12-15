@@ -5946,3 +5946,22 @@ end
   m = x + [x[2]^2, x[1]^2]
   @test all(normTPS.(compose(inv(m), m) - x) .< 1e-14)
 end
+
+@testset "Dynamic: ForwardDiff and ReverseDiff" begin
+  # A TPS64 with a Dual or a TrackedReal is a Dual or a TrackedReal of TPS64s
+  ingtpsa(m) = m.module == GTPSA || parentmodule(m.module) == GTPSA
+  for P in (ForwardDiff, ReverseDiff)
+    amb = filter(m -> ingtpsa(m[1]) != ingtpsa(m[2]) && P in (m[1].module, m[2].module),
+                 Test.detect_ambiguities(GTPSA, P))
+    @test isempty(amb)
+  end
+  d = Descriptor(2, 4)
+  x = vars(d)
+  f(k) = sin(k*x[1]) + k^2*x[2] + hypot(x[1] + 2, k) + atan(k, 1 + x[2])
+  g = x[1]*cos(x[1]) + 2*x[2] + 1/hypot(x[1] + 2, 1.0) + (1 + x[2])/((1 + x[2])^2 + 1)
+  @test normTPS(ForwardDiff.derivative(f, 1.0) - g) < 1e-14
+  T = ForwardDiff.Dual{Nothing,Float64,1}
+  @test promote_type(TPS64{GTPSA.Dynamic}, T) == ForwardDiff.Dual{Nothing,TPS64{GTPSA.Dynamic},1}
+  t = ReverseDiff.track(1.5)*x[1] + 2
+  @test t isa ReverseDiff.TrackedReal && ReverseDiff.value(t) == 1.5*x[1] + 2
+end

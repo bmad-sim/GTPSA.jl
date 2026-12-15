@@ -10,9 +10,19 @@ MacroTools = "1914dd2f-81c6-5fcd-8719-6d5c9610ff09"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 
+[weakdeps]
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
+
+[extensions]
+GTPSAForwardDiffExt = "ForwardDiff"
+GTPSAReverseDiffExt = "ReverseDiff"
+
 [compat]
+ForwardDiff = "1"
 GTPSA_jll = "2"
 MacroTools = "0.5.16"
+ReverseDiff = "1"
 SpecialFunctions = "2"
 julia = "1.10"
 
@@ -21,8 +31,9 @@ BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
 Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
+ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "Downloads", "ForwardDiff", "BenchmarkTools", "SpecialFunctions", "JET"]
+test = ["Test", "Downloads", "ForwardDiff", "ReverseDiff", "BenchmarkTools", "SpecialFunctions", "JET"]

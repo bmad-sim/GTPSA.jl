@@ -13,6 +13,8 @@ signbit, sincos
 
 The comparison operators work as for the `Dual` numbers of `ForwardDiff.jl`: `==` and `isequal` compare all monomial coefficients, and `<`, `<=` and `isless` compare the coefficients in order of the monomial index, the scalar part first. A number compares as a `TPS` with only a scalar part. `isapprox` (`≈`) is not overloaded; as for `Dual` numbers, it compares the scalar parts, and the other coefficients only matter if both scalar parts are zero. `isinf`, `isnan`, `isfinite` and `isinteger` apply to the scalar part.
 
+With `ForwardDiff.jl` or `ReverseDiff.jl` loaded, a `TPS64` combines with a `Dual` or a `TrackedReal` as a `Dual` or a `TrackedReal` whose value is a `TPS64` (a `TPS` cannot hold them), so that e.g. `ForwardDiff.derivative` can differentiate a function returning a `TPS64`.
+
 `zeros` and `ones` are overloaded from Base so that allocated `TPS`s are placed in each element. Because of the mutability of `TPS`, if we didn't explicity overload these functions every element would correspond to the exact same heap-allocated TPS.
 
 `GTPSA.jl` overloads (and exports) the following functions from the corresponding packages:
