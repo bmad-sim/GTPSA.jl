@@ -6,9 +6,9 @@ A polynomial within the TPS with certain variable orders can be extracted by sli
 
 ```@repl slice
 using GTPSA;  GTPSA.show_header = false; #hide
-d = Descriptor(5, 10, 2, 10);
+d = Descriptor(5, 10; np=2, po=10, to=10);
 Δx = vars(d);
-Δk = params(d);
+Δk = prms(d);
 f = 2*Δx[1]^2*Δx[3] + 3*Δx[1]^2*Δx[2]*Δx[3]*Δx[4]^2*Δx[5]*Δk[1] + 6*Δx[3] + 5
 g = f[[2,:,1]]
 h = f[[2,:,1,:]]
@@ -48,9 +48,9 @@ f = par(tps, monomialindex)
 
 ```@repl par
 using GTPSA;  GTPSA.show_header=false; #hide
-d = Descriptor(5, 10, 2, 10);
+d = Descriptor(5, 10; np=2, po=10, to=10);
 Δx = vars(d);
-Δk = params(d);
+Δk = prms(d);
 f = 2*Δx[1]^2*Δx[3] + 3*Δx[1]^2*Δx[2]*Δx[3]*Δx[4]^2*Δx[5]*Δk[1] + 6*Δx[3] + 5
 par(f, 3)
 par(f, param=1)

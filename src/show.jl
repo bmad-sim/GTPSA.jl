@@ -2,7 +2,7 @@ function show(io::IO, d::Descriptor)
   d.desc == C_NULL && (println(io, "Null"); return)
   print(io, "Descriptor(")
   desc = unsafe_load(d.desc)
-  mo = desc.mo
+  mo = desc.vo
   nv = desc.nv
   np = desc.np
   nn = desc.nn
@@ -11,11 +11,14 @@ function show(io::IO, d::Descriptor)
   no_ = unsafe_wrap(Vector{Cuchar}, desc.no, nn)
   no = convert(Vector{Int}, no_)
 
+  # As the header printed by the C library
   if np != 0 || uno != 0
     print(io, "NV=$nv, MO=$mo, NP=$np, PO=$po")
   else
     print(io, "NV=$nv, MO=$mo")
   end
+  desc.ko < po && print(io, ", KO=$(desc.ko)")
+  desc.mo < mo+po && print(io, ", TO=$(desc.mo)")
 
   if uno != 0
     # print variables
@@ -43,11 +46,11 @@ function show(io::IO, d::Descriptor)
   return
 end
 
-function format_tps_contents(t::TPS{T,D}) where {T,D}
+function format_tps_contents(t::TPS)
   tmp, __ = mktemp()
   fout = open(tmp, "w+")
   redirect_stdout(fout) do
-    if T == Float64
+    if numtype(t) == Float64
       GTPSA.mad_tpsa_print(t, "", GTPSA.show_eps, Int32(1), C_NULL)
     else
       GTPSA.mad_ctpsa_print(t, "", GTPSA.show_eps, Int32(1), C_NULL)
@@ -66,7 +69,7 @@ function format_tps_contents(t::TPS{T,D}) where {T,D}
   return lines
 end
 
-function show(io::IO, t::TPS{T,D}) where {T,D}
+function show(io::IO, t::TPS{D}) where {D}
   print(io, typeof(t))
   print(io, ":\n")
   extralines = 0
@@ -89,7 +92,7 @@ function show(io::IO, t::TPS{T,D}) where {T,D}
   return
 end
 
-function show_vec(io, m::AbstractArray{<:TPS{T,D}}) where {T,D}
+function show_vec(io, m::AbstractArray{<:TPS{D}}) where {D}
   N = length(m)
   lines_used = 0
   if N < 1
@@ -170,5 +173,5 @@ function show_vec(io, m::AbstractArray{<:TPS{T,D}}) where {T,D}
   return
 end
 
-show(io::IO, m::AbstractArray{<:TPS{T}}) where {T} = show_vec(io, m)
-show(io::IO, ::MIME"text/plain", m::AbstractArray{<:TPS{T}}) where {T} = show_vec(io, m)
+show(io::IO, m::AbstractArray{<:TPS{D}}) where {D} = show_vec(io, m)
+show(io::IO, ::MIME"text/plain", m::AbstractArray{<:TPS{D}}) where {D} = show_vec(io, m)

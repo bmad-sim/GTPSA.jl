@@ -129,25 +129,25 @@ function track_ring(z0, k1=0.36, k2l=1.2, kick=zeros(50))
 end
 
 function benchmark_GTPSA1()
-  d = Descriptor(6,1,52,1)
-  z = @vars(d,dynamic=true)
-  k = @params(d,dynamic=true)
+  d = Descriptor(6, 1; np=52, po=1, to=1)
+  z = vars(d)
+  k = prms(d)
   map = track_ring(z, 0.36+k[1], 1.2+k[2], k[3:end])
   return map
 end
 
 function benchmark_GTPSA2()
-  d = Descriptor(6,2,52,2)
-  z = @vars(d,dynamic=true)
-  k = @params(d,dynamic=true)
+  d = Descriptor(6, 2; np=52, po=2, ko=2, to=2)
+  z = vars(d)
+  k = prms(d)
   map = track_ring(z, 0.36+k[1], 1.2+k[2], k[3:end])
   return map
 end
 
 function benchmark_GTPSA3()
-  d = Descriptor(6,3,52,3)
-  z = @vars(d,dynamic=true)
-  k = @params(d,dynamic=true)
+  d = Descriptor(6, 3; np=52, po=3, ko=3, to=3)
+  z = vars(d)
+  k = prms(d)
   map = track_ring(z, 0.36+k[1], 1.2+k[2], k[3:end])
   return map
 end

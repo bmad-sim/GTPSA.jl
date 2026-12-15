@@ -1,6 +1,6 @@
 @testset "Dynamic: Arithmetic operators" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
 
   # Basics
@@ -218,11 +218,11 @@ end
 
 @testset "Dynamic: Functions: scalar TPSs vs. Julia scalars" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -399,7 +399,7 @@ end
 
 @testset "Dynamic: Functions: identities, using TPSs" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -559,9 +559,9 @@ end
 end
 
 @testset "Dynamic: Indexing" begin
-  d = Descriptor(3,10,2,10)
-  v = @vars(d,dynamic=true)
-  p = @params(d,dynamic=true)
+  d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
+  v = vars(d)
+  p = prms(d)
   tol = 1e-18
 
   f = sin(v[1])
@@ -782,7 +782,7 @@ end
 
 @testset "Dynamic: FastGTPSA - Arithmetic operators" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -961,11 +961,11 @@ end
 
 @testset "Dynamic: FastGTPSA - Functions: scalar TPSs vs. Julia scalars" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1142,11 +1142,11 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1319,7 +1319,7 @@ end
 
 @testset "Dynamic: FastGTPSA - Functions: identities, using TPSs" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -1432,7 +1432,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -1552,14 +1552,9 @@ end
   @test_opt benchmark_GTPSA3()
 end
 
-# NOTE: for some reason merely overloading Base.setindex!(A::Array{T}, x::TempTPS, i1::Int) where {T<:TPS},
-# in Julia 1.9 causes allocations. This is not the case in 1.10, so presumably this is a bug.
-# Therefore, allocation tests only are performed on >=1.10
-if VERSION >= v"1.10"
-
 @testset "Dynamic: FastGTPSA - Allocations" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -1728,11 +1723,11 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = (3+3im)^$t2 - (3+3im)^2)).allocs == 0
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -1976,7 +1971,7 @@ if VERSION >= v"1.10"
   @test @benchmark(@FastGTPSA!($out = rect(-$ct1) - (-1*cos(-1) + im*-1*sin(-1)))).allocs == 0
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
 
   tol = 1e-10
@@ -2187,11 +2182,10 @@ if VERSION >= v"1.10"
 
   @test GTPSA.checktemps()
 end
-end
 
 @testset "Dynamic: FastGTPSA - Broadcasting" begin
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -2524,11 +2518,11 @@ end
   @test (@FastGTPSA!(@. out = (3+3im)^t2 - (3+3im)^2); norm(normTPS.(out))) < tol
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -2850,11 +2844,11 @@ end
 
   # Now with vectors:
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   v = 0.5
   t[0] = v
   tol = 1e-14
-  t1 = TPS(t)
+  t1 = TPS64(t)
   t1[0] = 1
   t2 = zero(t1)
   t2[0] = 2
@@ -3188,7 +3182,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
   tol = 1e-10
   out = ComplexTPS64()
@@ -3398,7 +3392,7 @@ end
   @test (@FastGTPSA!(out = @. complex(t) - t); normTPS(out)) < tol
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   t[0] = 0.5; t[[1]] = 2; t[[2]] = 3; t[[3]] = 4; t[[4]] = 5; t[[5]] = 6
   tol = 1e-10
   t = [t]
@@ -3613,8 +3607,14 @@ end
   @test GTPSA.checktemps()
 end
 
-@testset "Dynamic: FastGTPSA - Block + Block Allocations" begin
-  d = Descriptor(3, 7); x = @vars(d,dynamic=true); y= rand(3)
+# The first evaluations of @FastGTPSA in a task allocate the temporaries it needs
+warmtemps(t, n=10) =
+  (ts = [GTPSA.TempTPS{GTPSA.numtype(t)}(t) for i in 1:n]; foreach(GTPSA.rel_temp!, reverse(ts)))
+
+# In a function: for a large block of top-level code, @allocations also counts allocations of
+# Julia itself on Julia 1.13 (not on 1.10)
+function block_allocations()
+  d = Descriptor(3, 7); x = vars(d); y= rand(3)
   tol = 1e-14
   @FastGTPSA begin
     t1 = x[1]^3*sin(x[2])/log(2+x[3])-exp(x[1]*x[2])*im;
@@ -3631,7 +3631,7 @@ end
   @test normTPS(tt2-t2) < tol
   @test norm(tz-z) < tol
 
-  y = TPS.(y)
+  y = TPS64.(y)
   z = rand(3)
   w = rand(3)
   @FastGTPSA begin
@@ -3651,7 +3651,7 @@ end
 
 
   d = Descriptor(1, 5)
-  t = TPS(use=d)
+  t = TPS64(d)
   ct = ComplexTPS64(t)
   # Set scalar part so both TPSs are 1
   t[0] = 1
@@ -3678,6 +3678,7 @@ end
 
   x = zeros(ComplexTPS64,248)
 
+  warmtemps(t1); warmtemps(ct1)
   a1 = @allocations @FastGTPSA begin
     y1 = t1 + t2 - t3
     y2 = t2 + t1 - t3
@@ -3851,7 +3852,7 @@ end
     y170 = complex(t) - t
   end
 
-  @test VERSION < v"1.10" || a1 == 170*2
+  @test a1 == 170*2
   a2 = @allocations @FastGTPSA! begin
     x[1  ]= t1 + t2 - t3
     x[2  ]= t2 + t1 - t3
@@ -4024,11 +4025,12 @@ end
     x[169] = angle(t) - atan(imag(t),real(t))
     x[170] = complex(t) - t
   end
-  @test VERSION < v"1.10" || a2 == 0
+  @test a2 == 0
 
   t = ComplexTPS64()
   t[0] = 0.5+0.5im
   v = 0.5+0.5im
+  warmtemps(t)
   a1 = @allocations @FastGTPSA begin
     y171 = sqrt(t) - sqrt(v)
     y172 = exp(t) - exp(v)
@@ -4111,7 +4113,7 @@ end
     y246 = hypot(1,t2,3+3im) - hypot(1,2,3+3im)
     y247 = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
-  @test VERSION < v"1.10" || a1 == 50*2
+  @test a1 == 50*2
 
   a2 = @allocations @FastGTPSA! begin
     x[171] = sqrt(t) - sqrt(v)
@@ -4197,7 +4199,7 @@ end
     x[247] = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
 
-  @test VERSION < v"1.10" || a2 == 0
+  @test a2 == 0
 
   @test normTPS(y1 ) < tol
   @test normTPS(y2 ) < tol
@@ -4699,21 +4701,25 @@ end
   @test normTPS(x[248]) < tol
 end
 
+@testset "Dynamic: FastGTPSA - Block + Block Allocations" begin
+  block_allocations()
+end
+
 @testset "Dynamic: FastGTPSA - Block Broadcasting" begin
   d = Descriptor(1,5)
   w = [[ComplexTPS64()] for i in 1:248]
 
-  t = [TPS(use=d)]
-  ct = [ComplexTPS64(use=d)]
+  t = [TPS64(d)]
+  ct = [ComplexTPS64(d)]
   # Set scalar part so both TPSs are 1
   t[1][0] = 1
   ct[1][0] = 1
   # Now do operators
-  t1 = TPS.(t)
+  t1 = TPS64.(t)
   t1[1][0] = 1
-  t2 = TPS.(t)
+  t2 = TPS64.(t)
   t2[1][0] = 2
-  t3 = TPS.(t)
+  t3 = TPS64.(t)
   t3[1][0] = 3
 
   ct1 = ComplexTPS64.(ct)
@@ -5748,502 +5754,6 @@ end
   @test GTPSA.checktemps()
 end
 
-if VERSION >= v"1.10"
-
-@testset "Dynamic: FastGTPSA - Broadcast allocations" begin
-  d = Descriptor(1,5)
-  w = [[ComplexTPS64()] for i in 1:248]
-
-  t = [TPS(use=d)]
-  ct = [ComplexTPS64(use=d)]
-  # Set scalar part so both TPSs are 1
-  t[1][0] = 1
-  ct[1][0] = 1
-  # Now do operators
-  t1 = TPS.(t)
-  t1[1][0] = 1
-  t2 = TPS.(t)
-  t2[1][0] = 2
-  t3 = TPS.(t)
-  t3[1][0] = 3
-
-  ct1 = ComplexTPS64.(ct)
-  ct1[1][0] = 1 + 1im
-  ct2 = ComplexTPS64.(ct)
-  ct2[1][0] = 2 + 2im
-  ct3 = ComplexTPS64.(ct)
-  ct3[1][0] = 3 + 3im
-
-  t = ComplexTPS64.(t)
-  t[1][0] = 0.5+0.5im; t[1][[1]] = 2+2im; t[1][[2]] = 3+3im; t[1][[3]] = 4+4im; t[1][[4]] = 5+5im; t[1][[5]] = 6+6im
-  v = [0.5+0.5im]
-  tol = 1e-10
-
-  # Everything is JIT-ed already so only need 1 sample 
-  # to correctly calculate allocations using interpolation
-  
-
-  a1 = @benchmark @FastGTPSA begin
-    y1 = @. $t1 + $t2 - $t3
-    y2 = @. $t2 + $t1 - $t3
-    y3 = @. $t1 + 2 - $t3
-    y4 = @. 2 + $t1 - $t3
-    y5 = @. $t3 - $t2 - $t1
-    y6 = @. $t2 - $t3 - -$t1
-    y7 = @. $t3 - 2 - $t1
-    y8 = @. 2 - $t3 - -$t1
-    y9 = @. $t2 * $t3 - 6
-    y10 =@.  $t3 * $t2 - 6
-    y11 =@.  $t2 * 5 - 10
-    y12 =@.  5 * $t2 - 10 * $t1
-    y13 =@.  $t1 / $t2 - 1/2
-    y14 =@.  $t2 / $t1 - 2
-    y15 =@.  1 / $t2 - 1/2
-    y16 =@.  $t2 / 3 - 2/3
-    y17 =@.  $t2 / $t2 - $t1
-    y18 =@.  $t2 / $t2 - 1
-    y19 =@.  $t2 ^ $t3 - 8
-    y20 =@.  $t3 ^ $t2 - 9
-    y21 =@.  $t2 ^ 3 - 8
-    y22 =@.  $t2 ^ (1/2) - sqrt(2)
-    y23 =@.  $t2 ^ (1/2) - sqrt($t2)
-    y24 =@.  2 ^ $t3 - 8
-    y25 =@.  inv($t3) - 1/$t3
-    y26 =@.  inv($t3) - 1/3
-    y27 =@.  $ct1 + $ct2 - $ct3
-    y28 =@.  $ct2 + $ct1 - $ct3
-    y29 =@.  $ct1 + (2+2im) - $ct3
-    y30 =@.  (2+2im) + $ct1 - $ct3
-    y31 =@.  $ct3 - $ct2 - $ct1
-    y32 =@.  $ct2 - $ct3 - -$ct1
-    y33 =@.  $ct3 - (2+2im) - $ct1
-    y34 =@.  (2+2im) - $ct3 - -$ct1
-    y35 =@.  $ct2 * $ct3 - (2+2im)*(3+3im)
-    y36 =@.  $ct3 * $ct2 - (2+2im)*(3+3im)
-    y37 =@.  $ct2 * 5 - (10+10im)
-    y38 =@.  5 * $ct2 - (10 * $ct1)
-    y39 =@.  $ct1 / $ct2 - (1+im)/(2+2im)
-    y40 =@.  $ct2 / $ct1 - 2
-    y41 =@.  1 / $ct2 - 1/(2+2im)
-    y42 =@.  $ct2 / 3 - (2+2im)/3
-    y43 =@.  $ct2 / $ct2 - 1
-    y44 =@.  $ct2 ^ $ct3 - (2+2im)^(3+3im)
-    y45 =@.  $ct3 ^ $ct2 - (3+3im)^(2+2im)
-    y46 =@.  $ct2 ^ 3 - (2+2im)^3
-    y47 =@.  $ct2 ^ (1/2) - sqrt(2+2im)
-    y48 =@.  $ct2 ^ (1/2) - sqrt($ct2)
-    y49 =@.  2 ^ $ct3 - 2^(3+3im)
-    y50 =@.  inv($ct3) - 1/$ct3
-    y51 =@.  inv($ct3) - 1/(3+3im)
-    y52 =@.  $t1 + $ct2 - (1 + (2+2im))
-    y53 =@.  $ct2 + $t1 - (1 + (2+2im))
-    y54 =@.  $t1 + (2+2im) - (1 + (2+2im))
-    y55 =@.  (2+2im) + $t1 - (1 + (2+2im))
-    y56 =@.  $t3 - $ct2 - (3 - (2+2im))
-    y57 =@.  $ct2 - $t3 - ((2+2im) - 3)
-    y58 =@.  $t3 - (2+2im) - (3 - (2+2im))
-    y59 =@.  (2+2im) - $t3 - ((2+2im) - 3)
-    y60 =@.  $t2 * $ct3 - 2 * (3+3im)
-    y61 =@.  $ct3 * $t2 - 2 * (3+3im)
-    y62 =@.  $t2 * (3+3im) - 2 * (3+3im)
-    y63 =@.  (3+3im) * $t2 - 2 * (3+3im)
-    y64 =@.  $t2 / $ct3 - 2/(3+3im)
-    y65 =@.  $ct3 / $t2 - (3+3im)/2
-    y66 =@.  $t2 / (3+3im) - 2/(3+3im)
-    y67 =@.  (3+3im) / $t2 - (3+3im)/2
-    y68 =@.  $t2 ^ $ct3 - 2^(3+3im)
-    y69 =@.  $ct3 ^ $t2 - (3+3im)^2
-    y70 =@.  $t2 ^ (3+3im) - 2^(3+3im)
-    y71 =@.  (3+3im)^$t2 - (3+3im)^2
-    y72 =@.  sin($t)^2+cos($t)^2 - 1
-    y73 =@.  1/sin($t) - csc($t)
-    y74 =@.  1/cos($t) - sec($t)
-    y75 =@.  1/tan($t) - cot($t)
-    y76 =@.  sin($t)/cos($t) - tan($t)
-    y77 =@.  cos(2*$t) - cos($t)^2 + sin($t)^2
-    y78 =@.  sec($t)^2 - 1 - tan($t)^2
-    y79 =@.  sin($t/2) - sqrt((1-cos($t))/2)
-    y80 =@.  cos($t/2) - sqrt((1+cos($t))/2)
-    y81 =@.  sqrt(real($t)^2) - abs(real($t))
-    y82 =@.  csc($t)^2 - cot($t)^2 - 1
-    y83 =@.  exp(log($t)) - $t
-    y84 =@.  log(exp($t)) - $t
-    y85 =@.  log(exp($t)) - exp(log($t))
-    y86 =@.  log($t^2) - 2*log($t)
-    y87 =@.  5*log(real($t)) - log(real($t)^5)
-    y88 =@.  $t*log(5) - log(5^$t)
-    y89 =@.  sinc($t) - sin(pi*$t)/(pi*$t)
-    y90 =@.  sinhc($t/pi) - sinh($t)/$t
-    y91 =@.  exp(im*$t) - cos($t) - im*sin($t)
-    y92 =@.  real(exp(im*real($t))) - cos(real($t))
-    y93 =@.  imag(exp(im*real($t))) - sin(real($t))
-    y94 =@.  sinh($t) - (exp($t) - exp(-$t))/2
-    y95 =@.  cosh($t) - (exp($t) + exp(-$t))/2
-    y96 =@.  tanh($t) - sinh($t)/cosh($t)
-    y97 =@.  csch($t) - 1/sinh($t)
-    y98 =@.  sech($t) - 1/cosh($t)
-    y99 =@.  coth($t) - cosh($t)/sinh($t)
-    y100 =@. coth($t) - 1/tanh($t)
-    y101 =@. cosh($t)^2 - sinh($t)^2 - 1
-    y102 =@. 1 - tanh($t)^2 - sech($t)^2
-    y103 =@. coth($t)^2 - 1 - csch($t)^2
-    y104 =@. asin(sin($t)) - $t
-    y105 =@. acos(cos($t)) - $t
-    y106 =@. atan(tan($t)) - $t
-    y107 =@. acsc(1/$t) - asin($t)
-    y108 =@. asec(1/$t) - acos($t)
-    y109 =@. acot(1/$t) - atan($t)
-    y110 =@. asinh(sinh($t)) - $t
-    y111 =@. acosh(cosh($t)) - $t
-    y112 =@. atanh(tanh($t)) - $t
-    y113 =@. acsch($t) - asinh(1/$t)
-    y114 =@. asech($t) - acosh(1/$t)
-    y115 =@. acoth(1/$t) - atanh($t)
-    y116 =@. asinc($t/pi) - asin($t)/$t
-    y117 =@. asinhc($t/pi) - asinh($t)/$t
-    y118 =@. erfc($t) - 1 + erf($t)
-    y119 =@. erf(-$t) + erf($t)
-    y120 =@. angle(real($t))
-    y121 =@. complex($t) - $t
-    y122 =@. complex(real($t),real($t)) - (real($t)+im*real($t))
-    y123 =@. sin($t)^2+cos($t)^2 - 1
-    y124 =@. 1/sin($t) - csc($t)
-    y125 =@. 1/cos($t) - sec($t)
-    y126 =@. 1/tan($t) - cot($t)
-    y127 =@. sin($t)/cos($t) - tan($t)
-    y128 =@. cos(2*$t) - cos($t)^2 + sin($t)^2
-    y129 =@. sec($t)^2 - 1 - tan($t)^2
-    y130 =@. sin($t/2) - sqrt((1-cos($t))/2)
-    y131 =@. cos($t/2) - sqrt((1+cos($t))/2)
-    y132 =@. sqrt($t^2) - $t
-    y133 =@. csc($t)^2 - cot($t)^2 - 1
-    y134 =@. exp(log($t)) - $t
-    y135 =@. log(exp($t)) - $t
-    y136 =@. log(exp($t)) - exp(log($t))
-    y137 =@. log($t^2) - 2*log($t)
-    y138 =@. 5*log($t) - log($t^5) - 2*pi*im
-    y139 =@. $t*log(5) - log(5^$t)
-    y140 =@. sinc($t/pi) - sin($t)/$t
-    y141 =@. sinhc($t/pi) - sinh($t)/$t
-    y142 =@. exp(im*$t) - cos($t) - im*sin($t)
-    y143 =@. sinh($t) - (exp($t) - exp(-$t))/2
-    y144 =@. cosh($t) - (exp($t) + exp(-$t))/2
-    y145 =@. tanh($t) - sinh($t)/cosh($t)
-    y146 =@. csch($t) - 1/sinh($t)
-    y147 =@. sech($t) - 1/cosh($t)
-    y148 =@. coth($t) - cosh($t)/sinh($t)
-    y149 =@. coth($t) - 1/tanh($t)
-    y150 =@. cosh($t)^2 - sinh($t)^2 - 1
-    y151 =@. 1 - tanh($t)^2 - sech($t)^2
-    y152 =@. coth($t)^2 - 1 - csch($t)^2
-    y153 =@. asin(sin($t)) - $t
-    y154 =@. acos(cos($t)) - $t
-    y155 =@. atan(tan($t)) - $t
-    y156 =@. acsc($t) - asin(1/$t)
-    y157 =@. asec($t) - acos(1/$t)
-    y158 =@. acot($t) - atan(1/$t)
-    y159 =@. asinh(sinh($t)) - $t
-    y160 =@. acosh(cosh($t)) - $t
-    y161 =@. atanh(tanh($t)) - $t
-    y162 =@. acsch($t) - asinh(1/$t)
-    y163 =@. asech($t) - acosh(1/$t)
-    y164 =@. acoth($t) - atanh(1/$t)
-    y165 =@. asinc($t/pi) - asin($t)/$t
-    y166 =@. asinhc($t/pi) - asinh($t)/$t
-    y167 =@. erfc($t) - 1 + erf($t)
-    y168 =@. erf(-$t) + erf($t)
-    y169 =@. angle($t) - atan(imag($t),real($t))
-    y170 =@. complex($t) - $t
-  end
-
-  @test a1.allocs == 170*4
-  a2 = @benchmark @FastGTPSA! begin
-    @. $w[1  ]= $t1 + $t2 - $t3
-    @. $w[2  ]= $t2 + $t1 - $t3
-    @. $w[3  ]= $t1 + 2 - $t3
-    @. $w[4  ]= 2 + $t1 - $t3
-    @. $w[5  ]= $t3 - $t2 - $t1
-    @. $w[6  ]= $t2 - $t3 - -$t1
-    @. $w[7  ]= $t3 - 2 - $t1
-    @. $w[8  ]= 2 - $t3 - -$t1
-    @. $w[9  ]=$t2 * $t3 - 6
-    @. $w[10 ]= $t3 * $t2 - 6
-    @. $w[11 ]= $t2 * 5 - 10
-    @. $w[12 ]= 5 * $t2 - 10 * $t1
-    @. $w[13 ]= $t1 / $t2 - 1/2
-    @. $w[14 ]= $t2 / $t1 - 2
-    @. $w[15 ]= 1 / $t2 - 1/2
-    @. $w[16 ]= $t2 / 3 - 2/3
-    @. $w[17 ]= $t2 / $t2 - $t1
-    @. $w[18 ]= $t2 / $t2 - 1
-    @. $w[19 ]= $t2 ^ $t3 - 8
-    @. $w[20 ]= $t3 ^ $t2 - 9
-    @. $w[21 ]= $t2 ^ 3 - 8
-    @. $w[22 ]= $t2 ^ (1/2) - sqrt(2)
-    @. $w[23 ]= $t2 ^ (1/2) - sqrt($t2)
-    @. $w[24 ]= 2 ^ $t3 - 8
-    @. $w[25 ]= inv($t3) - 1/$t3
-    @. $w[26 ]= inv($t3) - 1/3
-    @. $w[27 ]= $ct1 + $ct2 - $ct3
-    @. $w[28 ]= $ct2 + $ct1 - $ct3
-    @. $w[29 ]= $ct1 + (2+2im) - $ct3
-    @. $w[30 ]= (2+2im) + $ct1 - $ct3
-    @. $w[31 ]= $ct3 - $ct2 - $ct1
-    @. $w[32 ]= $ct2 - $ct3 - -$ct1
-    @. $w[33 ]= $ct3 - (2+2im) - $ct1
-    @. $w[34 ]= (2+2im) - $ct3 - -$ct1
-    @. $w[35 ]= $ct2 * $ct3 - (2+2im)*(3+3im)
-    @. $w[36 ]= $ct3 * $ct2 - (2+2im)*(3+3im)
-    @. $w[37 ]= $ct2 * 5 - (10+10im)
-    @. $w[38 ]= 5 * $ct2 - (10 * $ct1)
-    @. $w[39 ]= $ct1 / $ct2 - (1+im)/(2+2im)
-    @. $w[40 ]= $ct2 / $ct1 - 2
-    @. $w[41 ]= 1 / $ct2 - 1/(2+2im)
-    @. $w[42 ]= $ct2 / 3 - (2+2im)/3
-    @. $w[43 ]= $ct2 / $ct2 - 1
-    @. $w[44 ]= $ct2 ^ $ct3 - (2+2im)^(3+3im)
-    @. $w[45 ]= $ct3 ^ $ct2 - (3+3im)^(2+2im)
-    @. $w[46 ]= $ct2 ^ 3 - (2+2im)^3
-    @. $w[47 ]= $ct2 ^ (1/2) - sqrt(2+2im)
-    @. $w[48 ]= $ct2 ^ (1/2) - sqrt($ct2)
-    @. $w[49 ]= 2 ^ $ct3 - 2^(3+3im)
-    @. $w[50 ]= inv($ct3) - 1/$ct3
-    @. $w[51 ]= inv($ct3) - 1/(3+3im)
-    @. $w[52 ]= $t1 + $ct2 - (1 + (2+2im))
-    @. $w[53 ]= $ct2 + $t1 - (1 + (2+2im))
-    @. $w[54 ]= $t1 + (2+2im) - (1 + (2+2im))
-    @. $w[55 ]= (2+2im) + $t1 - (1 + (2+2im))
-    @. $w[56 ]= $t3 - $ct2 - (3 - (2+2im))
-    @. $w[57 ]= $ct2 - $t3 - ((2+2im) - 3)
-    @. $w[58 ]= $t3 - (2+2im) - (3 - (2+2im))
-    @. $w[59 ]= (2+2im) - $t3 - ((2+2im) - 3)
-    @. $w[60 ]= $t2 * $ct3 - 2 * (3+3im)
-    @. $w[61 ]= $ct3 * $t2 - 2 * (3+3im)
-    @. $w[62 ]= $t2 * (3+3im) - 2 * (3+3im)
-    @. $w[63 ]= (3+3im) * $t2 - 2 * (3+3im)
-    @. $w[64 ]= $t2 / $ct3 - 2/(3+3im)
-    @. $w[65 ]= $ct3 / $t2 - (3+3im)/2
-    @. $w[66 ]= $t2 / (3+3im) - 2/(3+3im)
-    @. $w[67 ]= (3+3im) / $t2 - (3+3im)/2
-    @. $w[68 ]= $t2 ^ $ct3 - 2^(3+3im)
-    @. $w[69 ]= $ct3 ^ $t2 - (3+3im)^2
-    @. $w[70 ]= $t2 ^ (3+3im) - 2^(3+3im)
-    @. $w[71 ]= (3+3im)^$t2 - (3+3im)^2
-    @. $w[72 ]= sin($t)^2+cos($t)^2 - 1
-    @. $w[73 ]= 1/sin($t) - csc($t)
-    @. $w[74 ]= 1/cos($t) - sec($t)
-    @. $w[75 ]= 1/tan($t) - cot($t)
-    @. $w[76 ]= sin($t)/cos($t) - tan($t)
-    @. $w[77 ]= cos(2*$t) - cos($t)^2 + sin($t)^2
-    @. $w[78 ]= sec($t)^2 - 1 - tan($t)^2
-    @. $w[79 ]= sin($t/2) - sqrt((1-cos($t))/2)
-    @. $w[80 ]= cos($t/2) - sqrt((1+cos($t))/2)
-    @. $w[81 ]= sqrt(real($t)^2) - abs(real($t))
-    @. $w[82 ]= csc($t)^2 - cot($t)^2 - 1
-    @. $w[83 ]= exp(log($t)) - $t
-    @. $w[84 ]= log(exp($t)) - $t
-    @. $w[85 ]= log(exp($t)) - exp(log($t))
-    @. $w[86 ]= log($t^2) - 2*log($t)
-    @. $w[87 ]= 5*log(real($t)) - log(real($t)^5)
-    @. $w[88 ]= $t*log(5) - log(5^$t)
-    @. $w[89 ]= sinc($t) - sin(pi*$t)/(pi*$t)
-    @. $w[90 ]= sinhc($t/pi) - sinh($t)/$t
-    @. $w[91 ]= exp(im*$t) - cos($t) - im*sin($t)
-    @. $w[92 ]= real(exp(im*real($t))) - cos(real($t))
-    @. $w[93 ]= imag(exp(im*real($t))) - sin(real($t))
-    @. $w[94 ]= sinh($t) - (exp($t) - exp(-$t))/2
-    @. $w[95 ]= cosh($t) - (exp($t) + exp(-$t))/2
-    @. $w[96 ]= tanh($t) - sinh($t)/cosh($t)
-    @. $w[97 ]= csch($t) - 1/sinh($t)
-    @. $w[98 ]= sech($t) - 1/cosh($t)
-    @. $w[99 ]= coth($t) - cosh($t)/sinh($t)
-    @. $w[100] = coth($t) - 1/tanh($t)
-    @. $w[101] = cosh($t)^2 - sinh($t)^2 - 1
-    @. $w[102] = 1 - tanh($t)^2 - sech($t)^2
-    @. $w[103] = coth($t)^2 - 1 - csch($t)^2
-    @. $w[104] = asin(sin($t)) - $t
-    @. $w[105] = acos(cos($t)) - $t
-    @. $w[106] = atan(tan($t)) - $t
-    @. $w[107] = acsc(1/$t) - asin($t)
-    @. $w[108] = asec(1/$t) - acos($t)
-    @. $w[109] = acot(1/$t) - atan($t)
-    @. $w[110] = asinh(sinh($t)) - $t
-    @. $w[111] = acosh(cosh($t)) - $t
-    @. $w[112] = atanh(tanh($t)) - $t
-    @. $w[113] = acsch($t) - asinh(1/$t)
-    @. $w[114] = asech($t) - acosh(1/$t)
-    @. $w[115] = acoth(1/$t) - atanh($t)
-    @. $w[116] = asinc($t/pi) - asin($t)/$t
-    @. $w[117] = asinhc($t/pi) - asinh($t)/$t
-    @. $w[118] = erfc($t) - 1 + erf($t)
-    @. $w[119] = erf(-$t) + erf($t)
-    @. $w[120] = angle(real($t))
-    @. $w[121] = complex($t) - $t
-    @. $w[122] = complex(real($t),real($t)) - (real($t)+im*real($t))
-    @. $w[123] = sin($t)^2+cos($t)^2 - 1
-    @. $w[124] = 1/sin($t) - csc($t)
-    @. $w[125] = 1/cos($t) - sec($t)
-    @. $w[126] = 1/tan($t) - cot($t)
-    @. $w[127] = sin($t)/cos($t) - tan($t)
-    @. $w[128] = cos(2*$t) - cos($t)^2 + sin($t)^2
-    @. $w[129] = sec($t)^2 - 1 - tan($t)^2
-    @. $w[130] = sin($t/2) - sqrt((1-cos($t))/2)
-    @. $w[131] = cos($t/2) - sqrt((1+cos($t))/2)
-    @. $w[132] = sqrt($t^2) - $t
-    @. $w[133] = csc($t)^2 - cot($t)^2 - 1
-    @. $w[134] = exp(log($t)) - $t
-    @. $w[135] = log(exp($t)) - $t
-    @. $w[136] = log(exp($t)) - exp(log($t))
-    @. $w[137] = log($t^2) - 2*log($t)
-    @. $w[138] = 5*log($t) - log($t^5) - 2*pi*im
-    @. $w[139] = $t*log(5) - log(5^$t)
-    @. $w[140] = sinc($t/pi) - sin($t)/$t
-    @. $w[141] = sinhc($t/pi) - sinh($t)/$t
-    @. $w[142] = exp(im*$t) - cos($t) - im*sin($t)
-    @. $w[143] = sinh($t) - (exp($t) - exp(-$t))/2
-    @. $w[144] = cosh($t) - (exp($t) + exp(-$t))/2
-    @. $w[145] = tanh($t) - sinh($t)/cosh($t)
-    @. $w[146] = csch($t) - 1/sinh($t)
-    @. $w[147] = sech($t) - 1/cosh($t)
-    @. $w[148] = coth($t) - cosh($t)/sinh($t)
-    @. $w[149] = coth($t) - 1/tanh($t)
-    @. $w[150] = cosh($t)^2 - sinh($t)^2 - 1
-    @. $w[151] = 1 - tanh($t)^2 - sech($t)^2
-    @. $w[152] = coth($t)^2 - 1 - csch($t)^2
-    @. $w[153] = asin(sin($t)) - $t
-    @. $w[154] = acos(cos($t)) - $t
-    @. $w[155] = atan(tan($t)) - $t
-    @. $w[156] = acsc($t) - asin(1/$t)
-    @. $w[157] = asec($t) - acos(1/$t)
-    @. $w[158] = acot($t) - atan(1/$t)
-    @. $w[159] = asinh(sinh($t)) - $t
-    @. $w[160] = acosh(cosh($t)) - $t
-    @. $w[161] = atanh(tanh($t)) - $t
-    @. $w[162] = acsch($t) - asinh(1/$t)
-    @. $w[163] = asech($t) - acosh(1/$t)
-    @. $w[164] = acoth($t) - atanh(1/$t)
-    @. $w[165] = asinc($t/pi) - asin($t)/$t
-    @. $w[166] = asinhc($t/pi) - asinh($t)/$t
-    @. $w[167] = erfc($t) - 1 + erf($t)
-    @. $w[168] = erf(-$t) + erf($t)
-    @. $w[169] = angle($t) - atan(imag($t),real($t))
-    @. $w[170] = complex($t) - $t
-  end
-  @test a2.allocs == 0
-
-  t[1] = ComplexTPS64(0.5+0.5im)
-  a1 = @benchmark @FastGTPSA begin
-    y171 = @. sqrt($t) - sqrt($v)
-    y172 = @. exp($t) - exp($v)
-    y173 = @. log($t) - log($v)
-    y174 = @. sin($t) - sin($v)
-    y175 = @. cos($t) - cos($v)
-    y176 = @. tan($t) - tan($v)
-    y177 = @. csc($t) - csc($v)
-    y178 = @. sec($t) - sec($v)
-    y179 = @. cot($t) - cot($v)
-    y180 = @. sinc($t) - sinc($v)
-    y181 = @. sinh($t) - sinh($v)
-    y182 = @. cosh($t) - cosh($v)
-    y183 = @. tanh($t) - tanh($v)
-    y184 = @. csch($t) - csch($v)
-    y185 = @. sech($t) - sech($v)
-    y186 = @. coth($t) - coth($v)
-    y187 = @. asin($t) - asin($v)
-    y188 = @. acos($t) - acos($v)
-    y189 = @. atan($t) - atan($v)
-    y190 = @. acsc($t) - acsc($v)
-    y191 = @. asec($t) - asec($v)
-    y192 = @. acot($t) - acot($v)
-    y193 = @. asinh($t) - asinh($v)
-    y194 = @. acosh($t) - acosh($v)
-    y195 = @. atanh($t) - atanh($v)
-    y196 = @. acsch($t) - acsch($v)
-    y197 = @. asech($t) - asech($v)
-    y198 = @. acoth($t) - acoth($v)
-    y199 = @. asinc($t/pi) - asin($v)/$v
-    y200 = @. asinhc($t/pi) - asinh($v)/$v
-    y201 = @. zero($t) - zero($v)
-    y202 = @. real($t) - real($v)
-    y203 = @. imag($t) - imag($v)
-    y204 = @. conj($t) - conj($v)
-    y205 = @. sinhc($t/pi) - sinh($v)/$v
-    y206 = @. erf($t) - erf($v)
-    y207 = @. erfc($t) - erfc($v)
-    y208 = @. -im*erf($t*im) - erfi($v)
-    y219 = @. angle($t2+im*$t3) - angle(2+3im)
-    y220 = @. angle($t2-im*$t3) - angle(2-3im)
-    y221 = @. angle(-$t2-im*$t3) - angle(-2-3im)
-    y222 = @. angle(-$t2+im*$t3) - angle(-2+3im)
-    y223 = @. angle($ct2) - angle(2+2im)
-    y224 = @. angle(-$ct2) - angle(-2-2im)
-    y225 = @. complex($ct3) - complex(3+3im)
-    y226 = @. polar($ct2) - (abs(2+2im)+im*angle(2+2im))
-    y227 = @. polar(-$ct1) - (abs(-1-im)+im*angle(-1-im))
-    y228 = @. rect($ct2) - (2*cos(2) + im*2*sin(2))
-    y229 = @. rect(-$ct1) - (-1*cos(-1) + im*-1*sin(-1))
-    y248 = @. abs(-$t) - abs(-$v) 
-  end
-  @test a1.allocs == 50*4
-
-  a2 = @benchmark @FastGTPSA! begin
-    @. $w[171] = sqrt($t) - sqrt($v)
-    @. $w[172] = exp($t) - exp($v)
-    @. $w[173] = log($t) - log($v)
-    @. $w[174] = sin($t) - sin($v)
-    @. $w[175] = cos($t) - cos($v)
-    @. $w[176] = tan($t) - tan($v)
-    @. $w[177] = csc($t) - csc($v)
-    @. $w[178] = sec($t) - sec($v)
-    @. $w[179] = cot($t) - cot($v)
-    @. $w[180] = sinc($t) - sinc($v)
-    @. $w[181] = sinh($t) - sinh($v)
-    @. $w[182] = cosh($t) - cosh($v)
-    @. $w[183] = tanh($t) - tanh($v)
-    @. $w[184] = csch($t) - csch($v)
-    @. $w[185] = sech($t) - sech($v)
-    @. $w[186] = coth($t) - coth($v)
-    @. $w[187] = asin($t) - asin($v)
-    @. $w[188] = acos($t) - acos($v)
-    @. $w[189] = atan($t) - atan($v)
-    @. $w[190] = acsc($t) - acsc($v)
-    @. $w[191] = asec($t) - asec($v)
-    @. $w[192] = acot($t) - acot($v)
-    @. $w[193] = asinh($t) - asinh($v)
-    @. $w[194] = acosh($t) - acosh($v)
-    @. $w[195] = atanh($t) - atanh($v)
-    @. $w[196] = acsch($t) - acsch($v)
-    @. $w[197] = asech($t) - asech($v)
-    @. $w[198] = acoth($t) - acoth($v)
-    @. $w[199] = asinc($t/pi) - asin($v)/$v
-    @. $w[200] = asinhc($t/pi) - asinh($v)/$v
-    @. $w[201] = zero($t) - zero($v)
-    @. $w[202] = real($t) - real($v)
-    @. $w[203] = imag($t) - imag($v)
-    @. $w[204] = conj($t) - conj($v)
-    @. $w[205] = sinhc($t/pi) - sinh($v)/$v
-    @. $w[206] = erf($t) - erf($v)
-    @. $w[207] = erfc($t) - erfc($v)
-    @. $w[208] = -im*erf($t*im) - erfi($v)
-    @. $w[219] = angle($t2+im*$t3) - angle(2+3im)
-    @. $w[220] = angle($t2-im*$t3) - angle(2-3im)
-    @. $w[221] = angle(-$t2-im*$t3) - angle(-2-3im)
-    @. $w[222] = angle(-$t2+im*$t3) - angle(-2+3im)
-    @. $w[223] = angle($ct2) - angle(2+2im)
-    @. $w[224] = angle(-$ct2) - angle(-2-2im)
-    @. $w[225] = complex($ct3) - complex(3+3im)
-    @. $w[226] = polar($ct2) - (abs(2+2im)+im*angle(2+2im))
-    @. $w[227] = polar(-$ct1) - (abs(-1-im)+im*angle(-1-im))
-    @. $w[228] = rect($ct2) - (2*cos(2) + im*2*sin(2))
-    @. $w[229] = rect(-$ct1) - (-1*cos(-1) + im*-1*sin(-1))
-    @. $w[248] = abs(-$t) - abs(-$v) 
-  end
-  @test a2.allocs == 0
-  @test GTPSA.checktemps()
-end
-
-end
-
 @testset "Dynamic: Taylor map benchmark against ForwardDiff" begin
   include("../benchmark/track.jl")
   map = benchmark_GTPSA2()
@@ -6276,9 +5786,182 @@ end
 end
 
 @testset "Multiple descriptors" begin
-  d2 = Descriptor(6,2,2,1)
-  d1 = Descriptor(6,1,2,1)
-  p = params(d2)[1]
+  d2 = Descriptor(6, 2; np=2, po=1, to=2)
+  d1 = Descriptor(6, 1; np=2, po=1, to=1)
+  p = prms(d2)[1]
   p2 = TPS64(p)
   @test GTPSA.getdesc(p2) == GTPSA.getdesc(p)
+end
+@testset "Dynamic: Promotion of Union eltypes" begin
+  T = TPS64{GTPSA.Dynamic}
+  CT = ComplexTPS64{GTPSA.Dynamic}
+  # e.g. the eltype of [1.0, tps]: component-wise, not complex
+  @test promote_type(Union{Float64,T}, T) == T
+  @test promote_type(T, Union{Float64,T}) == T
+  @test promote_type(Union{Float64,Float32,T}, T) == T
+  @test promote_type(Union{Float64,Int}, T) == T
+  @test promote_type(Union{Float64,CT}, T) == CT
+  @test promote_type(Union{Float64,ComplexF64}, T) == CT
+  @test promote_type(ComplexF64, T) == CT
+  # inferred, also for the TempTPS of @FastGTPSA
+  TT = GTPSA.TempTPS{Float64,GTPSA.Dynamic}
+  CTT = GTPSA.TempTPS{ComplexF64,GTPSA.Dynamic}
+  @test @inferred(promote_type(Union{Float64,T}, T)) == T
+  @test @inferred(promote_type(T, Union{Float64,Float32,T})) == T
+  @test @inferred(promote_type(Union{Float64,CT}, T)) == CT
+  @test @inferred(promote_type(Union{Float64,ComplexF64}, T)) == CT
+  @test @inferred(promote_type(Union{Float32,ComplexF32}, TT)) == CTT
+  @test @inferred(promote_type(Union{Float64,ComplexF64}, TT)) == CTT
+  d = Descriptor(2, 2)
+  x = vars(d)
+  @test eltype(promote(1.0, x[1])) == T
+  @test eltype([Union{Float64,T}[1.0, x[1]]; x[2]]) == T
+end
+@testset "Dynamic: Descriptor truncation orders" begin
+  # Number of monomials (x1^a1 x2^a2 k1^b1 k2^b2) satisfying the rules of the docstring
+  function nmonos(mo, po, ko, to, no)
+    count(Iterators.product((0:n for n in no)...)) do m
+      a, b = sum(m[1:2]), sum(m[3:4])
+      a <= mo && b <= po && (count(>(0), m[3:4]) < 2 || b <= ko) && a+b <= to
+    end
+  end
+  d = Descriptor(2, 3; np=2, po=2)
+  ds = unsafe_load(d.desc)
+  @test (ds.vo, ds.po, ds.ko, ds.mo) == (3, 2, 1, 5)
+  @test GTPSA.numcoefs(TPS64(d)) == nmonos(3, 2, 1, 5, (3, 3, 2, 2))
+  x = vars(d)
+  k = prms(d)
+  @test normTPS(k[1]*k[2]) == 0
+  @test normTPS(k[1]^2) == 1
+  @test normTPS(x[1]^3*k[2]^2) == 1
+  @test normTPS(x[1]^3*k[1]*k[2]) == 0
+  d = Descriptor(2, 3; np=2, po=2, ko=2, to=3)
+  @test GTPSA.numcoefs(TPS64(d)) == nmonos(3, 2, 2, 3, (3, 3, 2, 2)) == 31
+  @test normTPS(prms(d)[1]*prms(d)[2]) == 1
+  d = Descriptor(2, 2; np=2, po=1, no=[1, 2, 3, 1])
+  ds = unsafe_load(d.desc)
+  @test (ds.vo, ds.po, ds.mo) == (2, 3, 5)
+  @test GTPSA.numcoefs(TPS64(d)) == nmonos(2, 3, 1, 5, (1, 2, 3, 1))
+  @test sprint(show, d) == "Descriptor(NV=2, MO=2, NP=2, PO=3, KO=1, NO=[ 1 2  4^1])"
+  @test sprint(show, Descriptor(2, 3; np=2, po=2, ko=2, to=3)) ==
+        "Descriptor(NV=2, MO=3, NP=2, PO=2, TO=3)"
+  @test_throws ErrorException Descriptor(2, 3; np=1, to=2)
+  @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 2])
+  @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 0, 1])
+end
+
+@testset "Dynamic: TPS64, ComplexTPS64 constructors" begin
+  d1 = Descriptor(2, 3)
+  d2 = Descriptor(2, 4)
+  @test TPS64 <: Real && !(ComplexTPS64 <: Real) && ComplexTPS64 <: Number
+  @test TPS64(d1) isa TPS64{GTPSA.Dynamic} && GTPSA.getdesc(TPS64(d1)) == d1
+  @test GTPSA.getdesc(TPS64()) == d2  # GTPSA.desc_current
+  @test TPS64(2.5, d1)[0] == 2.5 && GTPSA.getdesc(TPS64(2.5, d1)) == d1
+  @test ComplexTPS64(1im, d1)[0] == 1im
+  x = vars(d1)
+  t = x[1] + x[1]^3
+  @test TPS64(t) == t && TPS64(t) !== t
+  t2 = TPS64(t, d2)
+  @test GTPSA.getdesc(t2) == d2 && t2[[3]] == 1
+  @test ComplexTPS64(t) isa ComplexTPS64{GTPSA.Dynamic} && ComplexTPS64(t)[[3]] == 1
+  s = TPS64{d1}(3.0)
+  @test s isa TPS64{d1} && s[0] == 3
+  @test TPS64(s) isa TPS64{d1} && ComplexTPS64(s) isa ComplexTPS64{d1}
+  @test GTPSA.getdesc(TPS64{d2}(s)) == d2
+  @test_throws ErrorException TPS64{d1}(d2)
+  @test GTPSA.tpstype(Float64, d1) == TPS64{d1}
+  @test GTPSA.tpstype(ComplexF64, GTPSA.Dynamic) == ComplexTPS64{GTPSA.Dynamic}
+  @test typeof(zeros(TPS64, 2)) == Vector{TPS64{GTPSA.Dynamic}}
+  # vars, prms, mono
+  d = Descriptor(2, 2; np=1, po=1)
+  @test typeof(vars(d)) == Vector{TPS64{GTPSA.Dynamic}}
+  @test typeof(vars(ComplexTPS64, d)) == Vector{ComplexTPS64{GTPSA.Dynamic}}
+  @test typeof(vars(TPS64{d})) == Vector{TPS64{d}}
+  @test typeof(prms(ComplexTPS64{d})) == Vector{ComplexTPS64{d}}
+  @test vars(d)[2][[0,1]] == 1 && length(vars(d)) == 2
+  @test prms(d)[1][[0,0,1]] == 1 && length(prms(d)) == 1
+  @test mono([1,1], d) == vars(d)[1]*vars(d)[2]
+  @test mono(TPS64{d}, param=1) == prms(TPS64{d})[1]
+  @test mono(ComplexTPS64, [1=>1], d, params=[1=>1]) == vars(d)[1]*prms(d)[1]
+  @test mono(d, param=1) == prms(d)[1]
+  # deriv without index is wrt the first variable
+  @test deriv(x[1]*x[2]) == x[2]
+end
+
+@testset "Dynamic: Comparisons as ForwardDiff" begin
+  Dual = ForwardDiff.Dual
+  d = Descriptor(2, 1)
+  mk(v, p1, p2) = (t = TPS64(v, d); t[1] = p1; t[2] = p2; t)
+  # (a TPS cannot be set to -0.0: 0*t[i] + (-0.0) is +0.0)
+  cases = [(v, p1, p2) for v in (0.0, 1.0, 2.0, NaN) for p1 in (0.0, 1.0, NaN)
+                       for p2 in (0.0, 1.0)]
+  nums = Any[0.0, -0.0, 1, 2.0, NaN, pi, 1//2, 1.0+0im, 1.0+1im]
+  ops = (==, isequal, <, <=, isless, ≈)
+  @test all(op(mk(a...), mk(b...)) == op(Dual(a...), Dual(b...)) for a in cases, b in cases, op in ops)
+  @test all((b isa Complex && op in (<, <=, isless, ≈)) || 
+            (op(mk(a...), b) == op(Dual(a...), b) && op(b, mk(a...)) == op(b, Dual(a...))) 
+            for a in cases, b in nums, op in ops)
+  t = mk(1.0, 2.0, 0.0)
+  @test hash(t) == hash(copy(t)) == hash(1.0) && length(Dict(t => 1, copy(t) => 2)) == 1
+  @test_throws ErrorException mk(1.0, 0.0, 0.0) == TPS64(1.0, Descriptor(2, 2))
+  # No method ambiguities with Base
+  isbase(m) = m.module == Core || startswith(string(m.module), "Base")
+  @test isempty(filter(m -> isbase(m[1]) || isbase(m[2]), Test.detect_ambiguities(GTPSA)))
+end
+
+@testset "Dynamic: FastGTPSA - Tasks" begin
+  # Each task has its own temporaries, also if it yields (and so may change thread) in the 
+  # middle of an expression
+  d = Descriptor(4, 3)
+  x = vars(d)
+  g(y) = (yield(); 2*y)
+  ref = sin(x[1])*g(x[2]) + cos(x[3])*g(x[4])/(2 + x[1])
+  ok = fill(false, 50)
+  @sync for i in 1:50
+    Threads.@spawn begin
+      ok[i] = all(1:10) do j
+        (@FastGTPSA sin(x[1])*g(x[2]) + cos(x[3])*g(x[4])/(2 + x[1])) == ref
+      end && GTPSA.checktemps(d)
+    end
+  end
+  @test all(ok)
+end
+
+@testset "Dynamic: Arrays of TPS" begin
+  d = Descriptor(2, 2)
+  x = vars(d)
+  # No defaulting of the abstract TPS64 to TPS64{GTPSA.Dynamic} in Array constructors, but in zeros
+  @test typeof(Array{TPS64}(undef, 2)) == Vector{TPS64}
+  @test typeof(zeros(TPS64, 2)) == Vector{TPS64{GTPSA.Dynamic}}
+  @test typeof(ones(ComplexTPS64, 2, 2)) == Matrix{ComplexTPS64{GTPSA.Dynamic}}
+  z = zeros(TPS64, 2)
+  @test z[1] !== z[2]
+  # one and inv of a matrix are the identity matrix and the matrix inverse (inv of a vector is
+  # the map inverse)
+  M = [2+x[1] 1+0*x[1]; 0.5+0*x[1] 3+x[2]]
+  @test one(M) == [1 0; 0 1]
+  Mi = inv(view(M, :, :))
+  @test [scalar(p) for p in M*Mi] ≈ [1 0; 0 1]
+  @test one(x) == [1, 1]
+  m = x + [x[2]^2, x[1]^2]
+  @test all(normTPS.(compose(inv(m), m) - x) .< 1e-14)
+end
+
+@testset "Dynamic: ForwardDiff and ReverseDiff" begin
+  # A TPS64 with a Dual or a TrackedReal is a Dual or a TrackedReal of TPS64s
+  ingtpsa(m) = m.module == GTPSA || parentmodule(m.module) == GTPSA
+  for P in (ForwardDiff, ReverseDiff)
+    amb = filter(m -> ingtpsa(m[1]) != ingtpsa(m[2]) && P in (m[1].module, m[2].module),
+                 Test.detect_ambiguities(GTPSA, P))
+    @test isempty(amb)
+  end
+  d = Descriptor(2, 4)
+  x = vars(d)
+  f(k) = sin(k*x[1]) + k^2*x[2] + hypot(x[1] + 2, k) + atan(k, 1 + x[2])
+  g = x[1]*cos(x[1]) + 2*x[2] + 1/hypot(x[1] + 2, 1.0) + (1 + x[2])/((1 + x[2])^2 + 1)
+  @test normTPS(ForwardDiff.derivative(f, 1.0) - g) < 1e-14
+  T = ForwardDiff.Dual{Nothing,Float64,1}
+  @test promote_type(TPS64{GTPSA.Dynamic}, T) == ForwardDiff.Dual{Nothing,TPS64{GTPSA.Dynamic},1}
+  t = ReverseDiff.track(1.5)*x[1] + 2
+  @test t isa ReverseDiff.TrackedReal && ReverseDiff.value(t) == 1.5*x[1] + 2
 end

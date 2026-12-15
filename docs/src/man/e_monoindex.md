@@ -15,8 +15,8 @@ t[param=param_idx]
 ```@repl
 using GTPSA;  #hide
 # Example of indexing by monomial index -----------
-d = Descriptor(2, 10, 1, 10);
-t = TPS{d}(); # Create zero TPS based on d
+d = Descriptor(2, 10; np=1, po=10);
+t = TPS64{d}(); # Create zero TPS based on d
 
 t[0] = 0;
 t[1] = 1;
@@ -44,9 +44,9 @@ A particular monomial can be indexed by specifying the orders of each variable a
 ### Examples
 ```@repl
 using GTPSA;  #hide
-d = Descriptor(2, 6, 3, 6); # 2 variables, 3 parameters all to 6th order
+d = Descriptor(2, 6; np=3, po=6, ko=6, to=6); # 2 variables, 3 parameters all to 6th order
 Δx = vars(d);
-Δk = params(d);
+Δk = prms(d);
 f = 5 + sin(Δx[1])*sin(Δx[2])*cos(Δk[1])
 f[[3,1,2]] # Leave out trailing zeros for unincluded variables/parameters
 f[[0]] # Scalar part
@@ -65,9 +65,9 @@ In GTPSAs with many variables and parameters, indexing-by-order is inconvenient 
 ### Examples
 ```@repl
 using GTPSA;  #hide
-d = Descriptor(15, 6, 10, 6); # 15 variables, 10 parameters all to 6th order
+d = Descriptor(15, 6; np=10, po=6, to=6); # 15 variables, 10 parameters all to 6th order
 Δx = vars(d);
-Δk = params(d);
+Δk = prms(d);
 f = 5 + sin(Δx[1])*sin(Δx[15])*cos(Δk[10])
 f[[1=>3, 15=>1], params=[10=>2]]
 f[(1=>1, 15=>2), params=(10=>3,)] = 123; # Set monomial coefficient

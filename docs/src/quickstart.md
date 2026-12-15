@@ -29,7 +29,7 @@ d6 = Descriptor(2, 6); # 2 variables to 6th order
 Δx = vars(d6) 
 ```
 
-The result is a `TPS` vector function ``\begin{bmatrix} \Delta x_1 \\ \Delta x_2 \end{bmatrix}`` corresponding directly to each variable. `TPS64` is an alias for `TPS{Float64}`, which are `TPS`s that represent 64-bit floats. Likewise, `ComplexTPS64` is an alias for `TPS{ComplexF64}`. Currently, GTPSA only supports `TPS`s which represent `Float64` and `ComplexF64` numbers. 
+The result is a `TPS` vector function ``\begin{bmatrix} \Delta x_1 \\ \Delta x_2 \end{bmatrix}`` corresponding directly to each variable. `TPS64`s are `TPS`s that represent 64-bit floats. Likewise, `ComplexTPS64`s represent 64-bit complex numbers. Currently, GTPSA only supports `TPS`s which represent `Float64` and `ComplexF64` numbers. 
 
  Now let's use this to compute the Maclaurin series of the function ``f(\vec{x}) = \cos{(x_1)} + \textrm{i}\sin{(x_2)}``:
 
@@ -141,12 +141,11 @@ After defining a `Descriptor`, we can construct a `TPS` using any of the followi
 ```@repl
 using GTPSA;  # hide
 d = Descriptor(3, 5); # 3 variables to 5th order
-t = TPS64(use=d) # Constructs a blank `TPS` with `Descriptor` `d`
-t1 = TPS64(1.0, use=d) # Constructs a `TPS` with scalar part set to 1.0
-t1c = ComplexTPS64(1.0, use=d) # Equivalent to `TPS{ComplexF64,GTPSA.Dynamic}(1.0)`
-t1im = TPS(1.0im, use=d) # If the number type is not specified, then it is inferred
+t = TPS64(d) # Constructs a blank `TPS` with `Descriptor` `d`
+t1 = TPS64(1.0, d) # Constructs a `TPS` with scalar part set to 1.0
+t1c = ComplexTPS64(1.0, d) # Equivalent to `ComplexTPS64{GTPSA.Dynamic}(1.0, d)`
 ```
-When constructing `TPS`s in this manner, it is important to include the `Descriptor` in the `use` keyword argument of the constructor, to ensure the `Descriptor` of the `TPS` is correct. If it is not included, then the `Descriptor` of the `TPS` will be that in the [global variable](@ref global) `GTPSA.desc_current`, which is always set with the latest defined `Descriptor`. Alternatively, `GTPSA.jl` provides the ability to store the `Descriptor` in the `TPS` type itself. See the [advanced topics](@ref descmodes) section of the documentation for more details.
+When constructing `TPS`s in this manner, it is important to pass the `Descriptor` to the constructor, to ensure the `Descriptor` of the `TPS` is correct. If it is not included, then the `Descriptor` of the `TPS` will be that in the [global variable](@ref global) `GTPSA.desc_current`, which is always set with the latest defined `Descriptor`. Alternatively, `GTPSA.jl` provides the ability to store the `Descriptor` in the `TPS` type itself. See the [advanced topics](@ref descmodes) section of the documentation for more details.
 
 ## Partial Derivative Getting/Setting
 ### Individual Monomial Coefficient
@@ -165,7 +164,7 @@ These three methods of indexing are best shown with an example:
 using GTPSA;  #hide
 # Example of indexing by monomial index -----------
 d = Descriptor(3, 10);
-t = TPS(); # or equivalently TPS{Float64,GTPSA.Dynamic}()
+t = TPS64(); # or equivalently TPS64{GTPSA.Dynamic}()
 
 t[0] = 0;
 t[1] = 1;
@@ -187,7 +186,7 @@ t
 using GTPSA; #hide
 # Example of indexing by order -----------
 d = Descriptor(3, 10);
-t = TPS();
+t = TPS64();
 
 t[[0]] = 1;
 t[[1]] = 2;
@@ -202,7 +201,7 @@ t
 using GTPSA;  #hide
 # Example of indexing by sparse monomial -----------
 d = Descriptor(3, 10);
-t = TPS();
+t = TPS64();
 
 t[[1=>1]] = 2;
 t[[2=>1]] = 3;
@@ -266,7 +265,7 @@ print(h)
 
 ## `@FastGTPSA`/`@FastGTPSA!` Macros
 
-The macros [`@FastGTPSA`/`@FastGTPSA!`](@ref fastgtpsa) can be used to speed up evaluation of expressions that may contain `TPS`s. **Both macros are completely transparent to all other types, so they can be prepended to any existing expressions while still maintaining type-generic code.** Any functions in the expression that are not overloaded by GTPSA will be ignored. Both macros do **NOT** use any `-ffast-math` business (so still IEEE compliant), but instead will use a thread-safe pre-allocated buffer in the `Descriptor` for any temporaries that may be generated during evaluation of the expression.
+The macros [`@FastGTPSA`/`@FastGTPSA!`](@ref fastgtpsa) can be used to speed up evaluation of expressions that may contain `TPS`s. **Both macros are completely transparent to all other types, so they can be prepended to any existing expressions while still maintaining type-generic code.** Any functions in the expression that are not overloaded by GTPSA will be ignored. Both macros do **NOT** use any `-ffast-math` business (so still IEEE compliant), but instead will use a stack of temporaries owned by the current task for any temporaries that may be generated during evaluation of the expression.
 
 The first macro, `@FastGTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires two allocations), instead of a `TPS` for every temporary:
 
@@ -325,19 +324,7 @@ t3 = ComplexTPS64(); t4 = ComplexTPS64(); @gensym w;
 
 ```
 
-Both macros are also compatible with broadcasted, vectorized operators:
-
-```@repl
-using GTPSA, BenchmarkTools # hide
-d = Descriptor(3, 7); Δx = vars(d); y = rand(3);
-@btime @FastGTPSA begin
-        out = @. $Δx^3*sin($y)/log(2+$Δx)-exp($Δx*$y)*im;
-       end;
-out = zeros(ComplexTPS64, 3); # pre-allocate
-@btime @FastGTPSA! begin
-        @. $out = $Δx^3*sin($y)/log(2+$Δx)-exp($Δx*$y)*im;
-       end;
-```
+Broadcasted, vectorized expressions (with `f.(x)`, `.+`, `.=` or `@.`) are not rewritten by the macros: they are evaluated as usual.
 
 The advantages of using the macros become especially apparent in more complicated systems. See our [example](https://github.com/bmad-sim/GTPSA.jl/blob/main/benchmark/track.jl) where we observed a significant speedup.
 

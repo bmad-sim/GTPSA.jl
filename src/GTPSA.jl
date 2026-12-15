@@ -63,6 +63,8 @@ import Base:  +,
               isless,
               isinf,
               isnan,
+              isfinite,
+              isinteger,
               show,
               copy,
               copy!,
@@ -77,7 +79,6 @@ import Base:  +,
               delete!,
               deepcopy_internal,
               float,
-              isapprox,
               sincos
 
 import LinearAlgebra: norm
@@ -115,17 +116,10 @@ export
   sinhcoshmq,
   divc,  
 
-  # TPS ctors:
-  @vars,
-  @params,
-
-  # DEPRECATED: Monomial as TPS creators:
+  # Monomials as TPS:
   vars,
-  params,
-  complexvars,
-  complexparams,
+  prms,
   mono,
-  complexmono,
 
   # Convenience getters:
   #gradient,
@@ -167,8 +161,8 @@ include("low_level/desc.jl")      # All functions in mad_desc.c (Descriptor func
 include("descriptor.jl")          # Descriptor struct and constructors
 include("tps.jl")                 # TPS struct definition/ctors and promotion rules/type operators
 include("fastgtpsa/temptps.jl")   # TempTPS (temporary TPS for @FastGTPSA internal use) struct definition and promotion rules
-include("low_level/rtpsa.jl")     # All functions in mad_tpsa.c  (TPS{Float64} functions)
-include("low_level/ctpsa.jl")     # All functions in mad_ctpsa.c (TPS{ComplexF64} functions)
+include("low_level/rtpsa.jl")     # All functions in mad_tpsa.c  (TPS64 functions)
+include("low_level/ctpsa.jl")     # All functions in mad_ctpsa.c (ComplexTPS64 functions)
 include("low.jl")                 # Interface to low-level TPS operators (cycle!, getsm, ...)
 include("utils.jl")               # Utility functions 
 include("inplace_operators.jl")   # In place (!) operators defined for TPS and TempTPS
@@ -177,7 +171,7 @@ include("fastgtpsa/fastgtpsa.jl") # Definition of the @FastGTPSA macro
 include("fastgtpsa/operators.jl") # TempTPS special math operators/functions
 include("global.jl")              # Global variables
 include("getset.jl")              # Indexing/slicing TPS, par, convenience getters (gradient, jacobian, hessian)
-include("ctors.jl")               # @vars @params @mono macros
+include("ctors.jl")               # vars, prms, mono
 include("show.jl")                # Output
 include("methods.jl")             # Higher-level TPS functions (setTPS!, clear!, derivatives, integrals, evaluate, etc)
 
