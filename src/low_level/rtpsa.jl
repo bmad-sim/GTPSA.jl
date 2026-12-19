@@ -16,6 +16,7 @@ is passed for `mo`, the `mo` defined in the descriptor is used. If `mo > d_mo`, 
 """
 function mad_tpsa_newd(d::Ptr{Desc}, mo::Cuchar)
   t = @ccall MAD_TPSA.mad_tpsa_newd(d::Ptr{Desc}, mo::Cuchar)::Ptr{TPS64}
+  c_untrack(t)
   return t
 end
 
@@ -36,6 +37,7 @@ currently in `t` is used for the created TPSA. Ok with `t=(tpsa_t*)ctpsa`
 """
 function mad_tpsa_new(t::Ref{TPS64}, mo::Cuchar)
   ret = @ccall MAD_TPSA.mad_tpsa_new(t::Ref{TPS64}, mo::Cuchar)::Ptr{TPS64}
+  c_untrack(ret)
   return ret
 end
 
@@ -2324,8 +2326,9 @@ Scans in a TPSA from the `stream_`.
 ### Output
 - `t`       -- TPSA scanned from I/O `stream_`
 """
-function mad_tpsa_scan(stream_::Ptr{Cvoid})::RealTPS
+function mad_tpsa_scan(stream_::Ptr{Cvoid})
   t = @ccall MAD_TPSA.mad_tpsa_scan(stream_::Ptr{Cvoid})::Ptr{TPS64}
+  c_untrack(t)
   return t
 end
 

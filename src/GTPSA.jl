@@ -189,6 +189,10 @@ Base.showerror(io::IO, e::GTPSAError) = print(io, "GTPSAError: ", e.msg)
 # starts with the location in the C source ("/path/mad_tpsa_fun.c:276: "): keep the file name.
 c_error(msg::Cstring) = throw(GTPSAError(replace(unsafe_string(msg), r"^[^ :]*/" => "")))
 
+# A TPS created by the C library and returned to the caller (mad_tpsa_newd, ...) is not one of
+# its temporaries, which are freed at an error (the C library registers both)
+c_untrack(p::Ptr) = @ccall MAD_TPSA.mad_tmp_untrack(p::Ptr{Cvoid})::Cvoid
+
 function __init__()
   append!(TEMP_POOL_CACHE, fill(nothing, Threads.maxthreadid()))
   unsafe_store!(cglobal((:mad_error_handler, MAD_TPSA), Ptr{Cvoid}),
