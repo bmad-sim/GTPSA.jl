@@ -175,5 +175,24 @@ include("ctors.jl")               # vars, prms, mono
 include("show.jl")                # Output
 include("methods.jl")             # Higher-level TPS functions (setTPS!, clear!, derivatives, integrals, evaluate, etc)
 
+"""
+    GTPSA.GTPSAError(msg)
+
+An error reported by the GTPSA C library, e.g. a domain error or invalid arguments.
+"""
+struct GTPSAError <: Exception
+  msg::String
+end
+Base.showerror(io::IO, e::GTPSAError) = print(io, "GTPSAError: ", e.msg)
+
+# Called by the C library instead of exiting: the exception unwinds the C frames. The message
+# starts with the location in the C source ("/path/mad_tpsa_fun.c:276: "): keep the file name.
+c_error(msg::Cstring) = throw(GTPSAError(replace(unsafe_string(msg), r"^[^ :]*/" => "")))
+
+function __init__()
+  append!(TEMP_POOL_CACHE, fill(nothing, Threads.maxthreadid()))
+  unsafe_store!(cglobal((:mad_error_handler, MAD_TPSA), Ptr{Cvoid}),
+                @cfunction(c_error, Cvoid, (Cstring,)))
+end
 
 end

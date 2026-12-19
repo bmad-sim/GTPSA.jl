@@ -3,7 +3,7 @@
 One non-constant global variable can be set to customize the printed output of TPSs:
 
 ```julia
-show_eps::Float64 =  eps(Float64)     # Print epsilon
+show_eps::Float64 = 1e-14     # Print epsilon
 ```
 
 **`show_eps`** defines the precision below which a monomial coefficient is NOT printed

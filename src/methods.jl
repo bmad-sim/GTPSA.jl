@@ -232,7 +232,7 @@ alternatively any monomial specified by indexing-by-order OR indexing-by-sparse 
 ```julia-repl
 julia> d = Descriptor(2, 5);
 
-julia> Δx = vars(TPS64{d});
+julia> Δx = vars(Val(d));
 
 julia> deriv(Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2], 1)
 TPS64{Descriptor(NV=2, MO=5)}:
@@ -340,7 +340,7 @@ is negative, will cut monomials with orders at and below `abs(order)`.
 ```julia-repl
 julia> d = Descriptor(1, 10);
 
-julia> Δx = first(vars(TPS64{d}));
+julia> Δx = first(vars(Val(d)));
 
 julia> cutord(sin(Δx), 5)
 TPS64{Descriptor(NV=1, MO=10)}:

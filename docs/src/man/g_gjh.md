@@ -42,7 +42,7 @@ GTPSA.hessian!(H, f [, include_params=bool])
 ------
 #### Optional Argument
 
-`include_params` can be set to `true` (default is `false`) to include the partial derivatives with respect to the parameters in any of the extraction functions above.
+`include_params` can be set to `false` (default is `true`) to exclude the partial derivatives with respect to the parameters in any of the extraction functions above.
 
 ## Examples
 

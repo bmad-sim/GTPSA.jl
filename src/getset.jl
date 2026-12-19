@@ -210,7 +210,7 @@ the monomial.
 
 # Examples: Variable/Parameter Index:
 ```julia-repl
-julia> d = Descriptor(5, 10; np=2, po=10, to=10); Δx = vars(TPS64{d}); Δk = prms(TPS64{d});
+julia> d = Descriptor(5, 10; np=2, po=10, to=10); Δx = vars(Val(d)); Δk = prms(Val(d));
 
 julia> f = 2*Δx[1]^2*Δx[3] + 3*Δx[1]^2*Δx[2]*Δx[3]*Δx[4]^2*Δx[5]*Δk[1] + 6*Δx[3] + 5
 TPS64{Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)}:
@@ -373,7 +373,7 @@ end
 # --- gradient, jacobian, hessian getters ---
 
 """
-    GTPSA.gradient!(result, t::TPS; include_params=false, unsafe_inbounds=false)
+    GTPSA.gradient!(result, t::TPS; include_params=true, unsafe_inbounds=false)
 
 Extracts the first-order partial derivatives (evaluated at 0) from the TPS and fills the `result` 
 vector in-place. The partial derivatives wrt the parameters will also be extracted 
@@ -383,13 +383,13 @@ in the TPS.
 
 ### Input
 - `t`               -- `TPS`/`ComplexTPS64` to extract the gradient from
-- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
 
 ### Output
 - `result`         -- Vector to fill with the gradient of the TPS, must be 1-based indexing
 """
-function gradient!(result, t::TPS; include_params=false, unsafe_inbounds=false)
+function gradient!(result, t::TPS; include_params=true, unsafe_inbounds=false)
   Base.require_one_based_indexing(result)
   n = numvars(t)
   if include_params
@@ -403,7 +403,7 @@ function gradient!(result, t::TPS; include_params=false, unsafe_inbounds=false)
 end
 
 """
-    GTPSA.gradient(t::TPS; include_params=false)
+    GTPSA.gradient(t::TPS; include_params=true)
 
 Extracts the first-order partial derivatives (evaluated at 0) from the TPS. The partial 
 derivatives wrt the parameters will also be extracted when the `include_params` flag is 
@@ -412,12 +412,12 @@ first-order monomial coefficients already in the TPS.
 
 ### Input
 - `t`              -- `TPS`/`ComplexTPS64` to extract the gradient from
-- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 
 ### Output
 - `grad`           -- Gradient of the TPS
 """
-function gradient(t::TPS; include_params=false)
+function gradient(t::TPS; include_params=true)
   n = numvars(t)
   if include_params
     n += numparams(t)
@@ -428,7 +428,7 @@ function gradient(t::TPS; include_params=false)
 end
 
 """
-    GTPSA.jacobian!(result, m::AbstractArray{<:TPS}; include_params=false, unsafe_inbounds=false)
+    GTPSA.jacobian!(result, m::AbstractArray{<:TPS}; include_params=true, unsafe_inbounds=false)
 
 Extracts the first-order partial derivatives (evaluated at 0) from the array of TPSs. 
 and fills the `result` matrix in-place. The partial derivatives wrt the parameters will 
@@ -438,13 +438,13 @@ in the TPSs.
 
 ### Input
 - `m`               -- Array of TPSs to extract the Jacobian from, must be 1-based indexing
-- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
 
 ### Output
 - `result`         -- Matrix to fill with the Jacobian of `m`, must be 1-based indexing
 """
-function jacobian!(result, m::AbstractArray{<:TPS}; include_params=false, unsafe_inbounds=false)
+function jacobian!(result, m::AbstractArray{<:TPS}; include_params=true, unsafe_inbounds=false)
   Base.require_one_based_indexing(result, m)
   n = numvars(first(m))
   if include_params
@@ -465,7 +465,7 @@ function jacobian!(result, m::AbstractArray{<:TPS}; include_params=false, unsafe
 end
 
 """
-    GTPSA.jacobian(m::AbstractArray{<:TPS}; include_params=false)
+    GTPSA.jacobian(m::AbstractArray{<:TPS}; include_params=true)
 
 Extracts the first-order partial derivatives (evaluated at 0) from the array of TPSs. 
 The partial derivatives wrt the parameters will also be extracted when the `include_params` 
@@ -474,12 +474,12 @@ the first-order monomial coefficients already in the TPSs.
 
 ### Input
 - `m`              -- Array of TPSs to extract the Jacobian from, must be 1-based indexing
-- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 
 ### Output
 - `J`              -- Jacobian of `m`
 """
-function jacobian(m::AbstractArray{<:TPS}; include_params=false)
+function jacobian(m::AbstractArray{<:TPS}; include_params=true)
   Base.require_one_based_indexing(m)
   n = numvars(first(m))
   if include_params
@@ -491,7 +491,7 @@ function jacobian(m::AbstractArray{<:TPS}; include_params=false)
 end
 
 """
-    GTPSA.jacobiant!(result, m::AbstractArray{<:TPS}; include_params=false, unsafe_inbounds=false)
+    GTPSA.jacobiant!(result, m::AbstractArray{<:TPS}; include_params=true, unsafe_inbounds=false)
 
 Extracts the first-order partial derivatives (evaluated at 0) from the array of TPSs, 
 as the transpose of the Jacobian. The partial derivatives wrt the parameters will also 
@@ -501,13 +501,13 @@ in the TPSs and filling `result`.
 
 ### Input
 - `m`               -- Vector of TPSs to extract the Jacobian from, must be 1-based indexing
-- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
 
 ### Output
 - `result`         -- Matrix to fill with the transpose of the Jacobian of `m`, must be 1-based indexing
 """
-function jacobiant!(result, m::AbstractArray{<:TPS}; include_params=false, unsafe_inbounds=false)
+function jacobiant!(result, m::AbstractArray{<:TPS}; include_params=true, unsafe_inbounds=false)
   Base.require_one_based_indexing(result, m)
   n = numvars(first(m))
   if include_params
@@ -522,7 +522,7 @@ function jacobiant!(result, m::AbstractArray{<:TPS}; include_params=false, unsaf
 end
 
 """
-    GTPSA.jacobiant(m::AbstractArray{<:TPS}; include_params=false) where {N,P,I}
+    GTPSA.jacobiant(m::AbstractArray{<:TPS}; include_params=true) where {N,P,I}
 
 Extracts the first-order partial derivatives (evaluated at 0) from the array of TPSs, 
 as the transpose of the Jacobian. The partial derivatives wrt the parameters will also 
@@ -532,12 +532,12 @@ in the TPSs.
 
 ### Input
 - `m`              -- Array of TPSs to extract the Jacobian from, must be 1-based indexing
-- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 
 ### Output
 - `Jt`             -- Transpose of the Jacobian of `m`
 """
-function jacobiant(m::AbstractArray{<:TPS}; include_params=false)
+function jacobiant(m::AbstractArray{<:TPS}; include_params=true)
   Base.require_one_based_indexing(m)
   n = numvars(first(m))
   if include_params
@@ -550,7 +550,7 @@ end
 
 
 """
-    GTPSA.hessian!(result, t::TPS; include_params=false, tmp_mono::Union{Nothing,Vector{UInt8}}=nothing, unsafe_fast=false, unsafe_inbounds=false)
+    GTPSA.hessian!(result, t::TPS; include_params=true, tmp_mono::Union{Nothing,Vector{UInt8}}=nothing, unsafe_fast=false, unsafe_inbounds=false)
 
 Extracts the second-order partial derivatives (evaluated at 0) from the TPS 
 and fills the `result` matrix in-place. The partial derivatives wrt the parameters will 
@@ -560,7 +560,7 @@ in the TPS.
 
 ### Input
 - `t`               -- `TPS`/`ComplexTPS64` to extract the Hessian from
-- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `tmp_mono`        -- (Optional) `Vector{UInt8}` to store the monomial, when different orders of truncation are used
 - `unsafe_fast`     -- (Optional) Flag to specify that "fast" indexing should be used without checking. This will give incorrect results if any variable has a TO < 2. Default is `false`.
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
@@ -568,7 +568,7 @@ in the TPS.
 ### Output
 - `result`         -- Matrix to fill with the Hessian of the TPS, must be 1-based indexing
 """
-function hessian!(result, t::TPS; include_params=false, tmp_mono::Union{Nothing,Vector{UInt8}}=nothing, unsafe_fast=false, unsafe_inbounds=false)
+function hessian!(result, t::TPS; include_params=true, tmp_mono::Union{Nothing,Vector{UInt8}}=nothing, unsafe_fast=false, unsafe_inbounds=false)
   Base.require_one_based_indexing(result)
   desc = unsafe_load(t.d)
   n = desc.nv
@@ -664,7 +664,7 @@ function hessian!(result, t::TPS; include_params=false, tmp_mono::Union{Nothing,
 end
 
 """
-    GTPSA.hessian(t::TPS; include_params=false)
+    GTPSA.hessian(t::TPS; include_params=true)
 
 Extracts the second-order partial derivatives (evaluated at 0) from the TPS.
 The partial derivatives wrt the parameters will also be extracted when the `include_params` 
@@ -673,12 +673,12 @@ the second-order monomial coefficients already in the TPS.
 
 ### Input
 - `t`              -- `TPS`/`ComplexTPS64` to extract the Hessian from
-- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is false
+- `include_params` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 
 ### Output
 - `H`              -- Hessian of the TPS
 """
-function hessian(t::TPS; include_params=false)
+function hessian(t::TPS; include_params=true)
   desc = unsafe_load(t.d)
   n = desc.nv
   if include_params

@@ -3,7 +3,7 @@ The following non-constant global variables can be set:
 
 ```julia
 desc_current::Descriptor     # Descriptor to use when dynamic Descriptor resolution cannot infer
-show_eps::Float64 =  0.0     # Print epsilon
+show_eps::Float64 = 1e-14   # Print epsilon
 ```
 
 **`desc_current`** defines the `Descriptor` to use when that information is not explicitly (or implicitly in a TPS copy constructor) available with dynamic `Descriptor` resolution, e.g. when calling `TPS64(a)` where `a` is not a `TPS`

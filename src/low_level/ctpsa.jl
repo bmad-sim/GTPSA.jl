@@ -2790,7 +2790,7 @@ equations) from the passed Hamiltonian, defined as `[da/dp1, -da/dq1, ...]`
 function mad_ctpsa_vec2fld!(na::Cint, a::ComplexTPS, mc)
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   GC.@preserve mc begin
-  @ccall MAD_TPSA.mad_ctpsa_vec2fld(na::Cint, a::Ref{ComplexTPS64}, mc::Ptr{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_vec2fld(na::Cint, a::Ref{ComplexTPS64}, tpsptrs(mc)::Ptr{ComplexTPS64})::Cvoid
   end
 end
 
@@ -2812,7 +2812,7 @@ from ther vector field (in the form `[da/dp1, -da/dq1, ...]`)
 function mad_ctpsa_fld2vec!(na::Cint, ma, c::ComplexTPS)
   eltype(ma) <: ComplexTPS || error("ma must have eltype <: ComplexTPS !")
   GC.@preserve ma begin
-  @ccall MAD_TPSA.mad_ctpsa_fld2vec(na::Cint, ma::Ptr{ComplexTPS64}, c::Ref{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_fld2vec(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, c::Ref{ComplexTPS64})::Cvoid
   end
 end
 
@@ -2833,7 +2833,7 @@ Calculates `dot(ma, grad(b))`
 function mad_ctpsa_fgrad!(na::Cint, ma, b::ComplexTPS, c::ComplexTPS)
   eltype(ma) <: ComplexTPS || error("ma must have eltype <: ComplexTPS !")
   GC.@preserve ma begin
-  @ccall MAD_TPSA.mad_ctpsa_fgrad(na::Cint, ma::Ptr{ComplexTPS64}, b::Ref{ComplexTPS64}, c::Ref{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_fgrad(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, b::Ref{ComplexTPS64}, c::Ref{ComplexTPS64})::Cvoid
   end
 end
 
@@ -2857,7 +2857,7 @@ function mad_ctpsa_liebra!(na::Cint, ma, mb, mc)
   eltype(mb) <: ComplexTPS || error("mb must have eltype <: ComplexTPS !")
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_ctpsa_liebra(na::Cint, ma::Ptr{ComplexTPS64}, mb::Ptr{ComplexTPS64}, mc::Ptr{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_liebra(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, tpsptrs(mb)::Ptr{ComplexTPS64}, tpsptrs(mc)::Ptr{ComplexTPS64})::Cvoid
   end
 end
 
@@ -2882,7 +2882,7 @@ function mad_ctpsa_exppb!(na::Cint, ma, nb::Cint, mb, mc)
   eltype(mb) <: ComplexTPS || error("mb must have eltype <: ComplexTPS !")
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_ctpsa_exppb(na::Cint, ma::Ptr{ComplexTPS64}, nb::Cint, mb::Ptr{ComplexTPS64}, mc::Ptr{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_exppb(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, nb::Cint, tpsptrs(mb)::Ptr{ComplexTPS64}, tpsptrs(mc)::Ptr{ComplexTPS64})::Cvoid
   end
 end
 
@@ -2906,7 +2906,7 @@ function mad_ctpsa_logpb!(na::Cint, ma, mb, mc)
   eltype(mb) <: ComplexTPS || error("mb must have eltype <: ComplexTPS !")
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_ctpsa_logpb(na::Cint, ma::Ptr{ComplexTPS64}, mb::Ptr{ComplexTPS64}, mc::Ptr{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_logpb(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, tpsptrs(mb)::Ptr{ComplexTPS64}, tpsptrs(mc)::Ptr{ComplexTPS64})::Cvoid
   end
 end
 
@@ -2931,7 +2931,7 @@ function mad_ctpsa_bchpb!(na::Cint, ma, mb, mc, n::Cint)
   eltype(mb) <: ComplexTPS || error("mb must have eltype <: ComplexTPS !")
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_ctpsa_bchpb(na::Cint, ma::Ptr{ComplexTPS64}, mb::Ptr{ComplexTPS64}, mc::Ptr{ComplexTPS64}, n::Cint)::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_bchpb(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, tpsptrs(mb)::Ptr{ComplexTPS64}, tpsptrs(mc)::Ptr{ComplexTPS64}, n::Cint)::Cvoid
   end
 end
 
@@ -2952,7 +2952,7 @@ If `hi` is `true`, gets the maximum `hi` of the map instead of `mo`
 function mad_ctpsa_mord(na::Cint, ma, hi::Bool)::Cuchar
   eltype(ma) <: ComplexTPS || error("ma must have eltype <: ComplexTPS !")
   GC.@preserve ma begin
-  ret = @ccall MAD_TPSA.mad_ctpsa_mord(na::Cint, ma::Ptr{ComplexTPS64}, hi::Bool)::Cuchar
+  ret = @ccall MAD_TPSA.mad_ctpsa_mord(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, hi::Bool)::Cuchar
   end
   return ret
 end
@@ -2973,7 +2973,7 @@ Computes the norm of the map (sum of absolute value of coefficients of all TPSAs
 function mad_ctpsa_mnrm(na::Cint, ma)::Cdouble
   eltype(ma) <: ComplexTPS || error("ma must have eltype <: ComplexTPS !")
   GC.@preserve ma begin
-  nrm = @ccall MAD_TPSA.mad_ctpsa_mnrm(na::Cint, ma::Ptr{ComplexTPS64})::Cdouble
+  nrm = @ccall MAD_TPSA.mad_ctpsa_mnrm(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64})::Cdouble
   end
   return nrm
 end
@@ -2997,7 +2997,7 @@ function mad_ctpsa_minv!(na::Cint, ma, nb::Cint, mc)
   eltype(ma) <: ComplexTPS || error("ma must have eltype <: ComplexTPS !")
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_ctpsa_minv(na::Cint, ma::Ptr{ComplexTPS64}, nb::Cint, mc::Ptr{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_minv(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, nb::Cint, tpsptrs(mc)::Ptr{ComplexTPS64})::Cvoid
   end
 end
 
@@ -3022,7 +3022,7 @@ function mad_ctpsa_pminv!(na::Cint, ma, nb::Cint, mc, select)
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   eltype(select) == Cint || error("select must have eltype Cint !")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_ctpsa_pminv(na::Cint, ma::Ptr{ComplexTPS64}, nb::Cint, mc::Ptr{ComplexTPS64}, select::Ptr{Cint})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_pminv(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, nb::Cint, tpsptrs(mc)::Ptr{ComplexTPS64}, select::Ptr{Cint})::Cvoid
   end
 end
 
@@ -3046,7 +3046,7 @@ function mad_ctpsa_compose!(na::Cint, ma, nb::Cint, mb, mc)
   eltype(mb) <: ComplexTPS || error("mb must have eltype <: ComplexTPS !")
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_ctpsa_compose(na::Cint, ma::Ptr{ComplexTPS64}, nb::Cint, mb::Ptr{ComplexTPS64}, mc::Ptr{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_compose(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, nb::Cint, tpsptrs(mb)::Ptr{ComplexTPS64}, tpsptrs(mc)::Ptr{ComplexTPS64})::Cvoid
   end
 end
 
@@ -3070,7 +3070,7 @@ function mad_ctpsa_translate!(na::Cint, ma, nb::Cint, tb, mc)
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   eltype(tb) == ComplexF64 || error("tb must have eltype ComplexF64 !")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_ctpsa_translate(na::Cint, ma::Ptr{ComplexTPS64}, nb::Cint, tb::Ptr{ComplexF64}, mc::Ptr{ComplexTPS64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_translate(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, nb::Cint, tb::Ptr{ComplexF64}, tpsptrs(mc)::Ptr{ComplexTPS64})::Cvoid
   end
 end
 
@@ -3094,7 +3094,7 @@ function mad_ctpsa_eval!(na::Cint, ma, nb::Cint, tb, tc)
   eltype(tb) == ComplexF64 || error("tb must have eltype ComplexF64 !")
   eltype(tc) == ComplexF64 || error("tc must have eltype ComplexF64 !")
   GC.@preserve ma begin
-  @ccall MAD_TPSA.mad_ctpsa_eval(na::Cint, ma::Ptr{ComplexTPS64}, nb::Cint, tb::Ptr{ComplexF64}, tc::Ptr{ComplexF64})::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_eval(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, nb::Cint, tb::Ptr{ComplexF64}, tc::Ptr{ComplexF64})::Cvoid
   end
 end
 
@@ -3120,7 +3120,7 @@ function mad_ctpsa_mconv!(na::Cint, ma, nc::Cint, mc, n::Cint, t2r_, pb::Cint)
   eltype(mc) <: ComplexTPS || error("mc must have eltype <: ComplexTPS !")
   typeof(t2r_) == Ptr{Nothing} || eltype(t2r_) == Cint || error("t2r_ must have eltype Cint if provided!")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_ctpsa_mconv(na::Cint, ma::Ptr{ComplexTPS64}, nc::Cint, mc::Ptr{ComplexTPS64}, n::Cint, t2r_::Ptr{Cint}, pb::Cint)::Cvoid
+  @ccall MAD_TPSA.mad_ctpsa_mconv(na::Cint, tpsptrs(ma)::Ptr{ComplexTPS64}, nc::Cint, tpsptrs(mc)::Ptr{ComplexTPS64}, n::Cint, t2r_::Ptr{Cint}, pb::Cint)::Cvoid
   end
 end
 
@@ -3276,7 +3276,7 @@ the maximum order of the descriptor. `t` is modified in place and also returned.
 - `t`  -- TPSA initialized to descriptor `d` with maximum order `mo`
 """
 function mad_ctpsa_init!(t::ComplexTPS, d::Ptr{Desc}, mo::Cuchar)::ComplexTPS
-  t = @ccall MAD_TPSA.mad_ctpsa_init(t::Ref{ComplexTPS64}, d::Ptr{Desc}, mo::Cuchar)::Ptr{ComplexTPS64}
+  @ccall MAD_TPSA.mad_ctpsa_init(t::Ref{ComplexTPS64}, d::Ptr{Desc}, mo::Cuchar)::Ptr{ComplexTPS64}
   return t
 end
 

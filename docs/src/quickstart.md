@@ -49,12 +49,13 @@ x0 = [-pi/2, pi/2];
 ft = f(x0 + Δx)
 ```
 
-`ft` is a `TPS` containing the expansion of `f` around ``(-\pi/2,\pi/2)`` up to 6th order, with the variables specifying deviations from ``(-\pi/2,\pi/2)``. Note how some of the monomial coefficients are small but nonzero due to floating point roundoff error. To hide the display of small monomial coefficients below a certain absolute value, we can set the global variable `GTPSA.show_eps`:
+`ft` is a `TPS` containing the expansion of `f` around ``(-\pi/2,\pi/2)`` up to 6th order, with the variables specifying deviations from ``(-\pi/2,\pi/2)``. Monomial coefficients with an absolute value below the global variable `GTPSA.show_eps` (default `1e-14`) are not displayed. Some of the monomial coefficients of `ft` are small but nonzero due to floating point roundoff error; setting `GTPSA.show_eps` to zero displays them:
 
 
 ```@example 1
-GTPSA.show_eps = 1e-15
+GTPSA.show_eps = 0.0
 println(ft)
+GTPSA.show_eps = 1e-14 #hide
 ```
 !!! note
     Setting `GTPSA.show_eps` does not actually reset any monomial coefficients in the `TPS`s equal to zero, rather just suppresses their output when `show`ing any `TPS`.
@@ -267,7 +268,7 @@ print(h)
 
 The macros [`@FastGTPSA`/`@FastGTPSA!`](@ref fastgtpsa) can be used to speed up evaluation of expressions that may contain `TPS`s. **Both macros are completely transparent to all other types, so they can be prepended to any existing expressions while still maintaining type-generic code.** Any functions in the expression that are not overloaded by GTPSA will be ignored. Both macros do **NOT** use any `-ffast-math` business (so still IEEE compliant), but instead will use a stack of temporaries owned by the current task for any temporaries that may be generated during evaluation of the expression.
 
-The first macro, `@FastGTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires two allocations), instead of a `TPS` for every temporary:
+The first macro, `@FastGTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires one allocation), instead of a `TPS` for every temporary:
 
 ```@repl
 using GTPSA, BenchmarkTools

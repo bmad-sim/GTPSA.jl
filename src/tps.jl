@@ -1,50 +1,53 @@
 struct Dynamic end
 
+# Header of the C structs tpsa_t and ctpsa_t, which are followed by the coefficients (a flexible
+# array member). The fields can be read from a TPS as properties, e.g. `t.mo`:
+struct TPSHeader
+  d::Ptr{Desc}             # Ptr to low-level descriptor struct
+  lo::UInt8                # Lowest used order
+  hi::UInt8                # Highest used order
+  mo::UInt8                # Max order
+  ao::UInt8                # Allocated order
+  uid::Cint                # Special user field for external use (and padding)
+  nam::NTuple{16,UInt8}    # TPS name, max string length = GTPSA.NAMSZ = 15 chars
+end
+
+@static if VERSION >= v"1.11"
+  const TPSBuffer{T} = Memory{T}
+else
+  const TPSBuffer{T} = Vector{T}
+end
+
 #=
-    `mutable struct TPS64{D} <: Real`
-    `mutable struct ComplexTPS64{D} <: Number`
+    `struct TPS64{D} <: Real`
+    `struct ComplexTPS64{D} <: Number`
 
 Structs representing a truncated power series with `Float64` and `ComplexF64` coefficients
 respectively. `D` is `GTPSA.Dynamic` for dynamic `Descriptor` resolution, or the `Descriptor`
-for static resolution. The definition here is 1-to-1 with the GTPSA C library definition.
-
-### Fields
-- `d::Ptr{Desc}`             -- Ptr to low-level descriptor struct
-- `lo::UInt8`                -- Lowest used order
-- `hi::UInt8`                -- Highest used order
-- `mo::UInt8`                -- Max order
-- `ao::UInt8`                -- Allocated order
-- `uid::Cint`                -- Special user field for external use (and padding)
-- `nam::NTuple{16,UInt8}`    -- TPS name, max string length = GTPSA.NAMSZ = 15 chars
-- `coef::Ptr{T}`             -- An array containing all of the monomial coefficients up to the TPS max order
+for static resolution. The field `m` is the memory of the C struct (`TPSHeader`, then the 
+coefficients up to the max order), allocated by Julia and initialized by the C library.
 =#
-for (TPST, T, S) in ((:TPS64, :Float64, :Real), (:ComplexTPS64, :ComplexF64, :Number))
+for (TPST, T, S, init) in ((:TPS64, :Float64, :Real, :mad_tpsa_init!), 
+                           (:ComplexTPS64, :ComplexF64, :Number, :mad_ctpsa_init!))
 @eval begin
 
-mutable struct $TPST{D} <: $S
-  d::Ptr{Desc}                                            
-  lo::UInt8                
-  hi::UInt8     
-  mo::UInt8  
-  ao::UInt8
-  uid::Cint            
-  nam::NTuple{16,UInt8}  # NAMSZ = 16
-  coef::Ptr{$T} # CRITICAL: Flexible array members in C must NOT BE USED! 
-                # In the C code: change [] to * and fix malloc
+struct $TPST{D} <: $S
+  m::TPSBuffer{$T}
   
   # Zero TPS with Descriptor d and max order mo (for internal use)
   function $TPST{D}(d::Ptr{Desc}, mo::UInt8) where {D}
     d != C_NULL || error("No Descriptor defined!")
     mo = min(mo, unsafe_load(d).mo)
-    sz = unsafe_load(unsafe_load(d).ord2idx, mo+2)*sizeof($T)
-    coef = Base.unsafe_convert(Ptr{$T}, @ccall jl_malloc(sz::Csize_t)::Ptr{Cvoid})
-    nam = (0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0)
-    unsafe_store!(coef, $T(0))
-    t = new{D}(d, 0x1, 0x0, mo, mo, Cint(0), nam, coef)
-    f(t) = @ccall jl_free(t.coef::Ptr{Cvoid})::Cvoid
-    finalizer(f, t)
+    nc = unsafe_load(unsafe_load(d).ord2idx, mo+2)
+    t = new{D}(TPSBuffer{$T}(undef, div(sizeof(TPSHeader), sizeof($T)) + nc))
+    $init(t, d, mo)
     return t
   end
+end
+
+@inline function Base.getproperty(t::$TPST, s::Symbol)
+  s === :m && return getfield(t, :m)
+  return GC.@preserve t getfield(unsafe_load(Ptr{TPSHeader}(pointer(getfield(t, :m)))), s)
 end
 
 end
@@ -163,31 +166,20 @@ TPS64
 @doc (@doc TPS64) ComplexTPS64
 
 
-# We do NOT want to specialize the low-level routines for every Descriptor.
-# And, it would be nice to just keep every ::RealTPS instead of ::RealTPS{D} ... where {D}
-# However, cconvert/unsafe_convert need concrete types or to convert to or 
-# else there will be allocations
-# So here we will override the conversion:
+# A TPS is passed to C (tpsa_t *, as Ref{TPS64} in the low-level wrappers) as the pointer to its
+# memory. An array of TPSs (tpsa_t *[], as Ptr{TPS64}) is passed as `tpsptrs(m)`, a Vector of 
+# these pointers (a TPSPtr for a single TPS): the caller must GC.@preserve m.
+struct TPSPtr{T}  # (not a RefValue: a method for it would invalidate code of Base)
+  p::Base.RefValue{Ptr{T}}
+end
 for TPST in (:TPS64, :ComplexTPS64)
 @eval begin
-Base.cconvert(::Type{Ref{$TPST}}, t::$TPST{D}) where {D} = Base.cconvert(Ref{$TPST{D}}, t)
-Base.unsafe_convert(::Type{Ptr{$TPST}}, r::Base.RefValue{$TPST{D}}) where {D} = Base.unsafe_convert(Ptr{$TPST{D}}, r)
-# Supports static array types:
-Base.unsafe_convert(::Type{Ptr{$TPST}}, mr::Base.RefValue) = Base.unsafe_convert(Ptr{$TPST}, Base.unsafe_convert(Ptr{Cvoid}, mr))
-@static if VERSION >= v"1.11.0"
-Base.unsafe_convert(::Type{Ptr{$TPST}}, mr::Base.MemoryRef{$TPST{D}}) where {D} = Base.unsafe_convert(Ptr{$TPST}, Base.unsafe_convert(Ptr{$TPST{D}}, mr))
-end
-# To call functions accepting tpsa*, Julia requires using Ref{TPS64} (single TPSA pointer).
-# For arrays of mutable types, Julia's (inconsistent) syntax is Ptr{TPS64},
-# while it probably should be Ptr{Ref{TPS64}} because of the mutability of TPS.
-# This is a problem when trying to do basically Ref{Ref{TPS64}} (pointer to pointer 
-# of single TPS). So the workaround is to define the following:
-Base.unsafe_convert(::Type{Ptr{$TPST}}, r::Base.RefValue{Ptr{$TPST{D}}}) where {D} = Base.unsafe_convert(Ptr{$TPST}, Base.unsafe_convert(Ptr{$TPST{D}}, Base.unsafe_convert(Ptr{Cvoid}, r)))
-Base.cconvert(::Type{Ptr{$TPST}}, t::$TPST{D}) where {D} = Ref(Base.unsafe_convert(Ptr{$TPST{D}}, pointer_from_objref(t)))
-# NOTE: We need to have a GC.@preserve before the cconvert to keep t valid !!!!!
-# This is only necessary for my mutable type. The other array inputs including isbits 
-# types are ok and basically have the above defined for them.
-# See https://github.com/JuliaLang/julia/issues/56873#event-15727452235
+Base.cconvert(::Type{Ref{$TPST}}, t::$TPST) = t
+Base.unsafe_convert(::Type{Ref{$TPST}}, t::$TPST) = Ptr{$TPST}(pointer(getfield(t, :m)))
+tpsptrs(t::$TPST) = TPSPtr(Ref(Base.unsafe_convert(Ref{$TPST}, t)))
+tpsptrs(m::AbstractArray{<:$TPST}) = Ptr{$TPST}[Base.unsafe_convert(Ref{$TPST}, t) for t in m]
+Base.unsafe_convert(::Type{Ptr{$TPST}}, r::TPSPtr{$TPST}) =
+  Ptr{$TPST}(Base.unsafe_convert(Ptr{Cvoid}, r.p))
 end
 end
 

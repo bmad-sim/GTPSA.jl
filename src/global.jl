@@ -5,6 +5,4 @@ const MAD_DESC_CURR::Ptr{Desc} = C_NULL
 
 # Global non-constants (types MUST be specified)
 desc_current::Descriptor = Descriptor(MAD_DESC_CURR)   # Current Descriptor
-show_eps::Float64 =  eps(Float64)                      # Print epsilon
-show_sparse::Bool = false                              # Use sparse monomial print
-show_header::Bool = false                              # Print a header above each TPS
+show_eps::Float64 = 1e-14                              # Print epsilon (MAD-NG's default)

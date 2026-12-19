@@ -3852,7 +3852,7 @@ function block_allocations()
     y170 = complex(t) - t
   end
 
-  @test a1 == 170*2
+  @test a1 == 170  # one allocation per TPS
   a2 = @allocations @FastGTPSA! begin
     x[1  ]= t1 + t2 - t3
     x[2  ]= t2 + t1 - t3
@@ -4113,7 +4113,7 @@ function block_allocations()
     y246 = hypot(1,t2,3+3im) - hypot(1,2,3+3im)
     y247 = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
-  @test a1 == 50*2
+  @test a1 == 50  # one allocation per TPS
 
   a2 = @allocations @FastGTPSA! begin
     x[171] = sqrt(t) - sqrt(v)
@@ -5876,12 +5876,12 @@ end
   d = Descriptor(2, 2; np=1, po=1)
   @test typeof(vars(d)) == Vector{TPS64{GTPSA.Dynamic}}
   @test typeof(vars(ComplexTPS64, d)) == Vector{ComplexTPS64{GTPSA.Dynamic}}
-  @test typeof(vars(TPS64{d})) == Vector{TPS64{d}}
-  @test typeof(prms(ComplexTPS64{d})) == Vector{ComplexTPS64{d}}
+  @test typeof(vars(Val(d))) == Vector{TPS64{d}}
+  @test typeof(prms(ComplexTPS64, Val(d))) == Vector{ComplexTPS64{d}}
   @test vars(d)[2][[0,1]] == 1 && length(vars(d)) == 2
   @test prms(d)[1][[0,0,1]] == 1 && length(prms(d)) == 1
   @test mono([1,1], d) == vars(d)[1]*vars(d)[2]
-  @test mono(TPS64{d}, param=1) == prms(TPS64{d})[1]
+  @test mono(TPS64{d}, param=1) == prms(Val(d))[1]
   @test mono(ComplexTPS64, [1=>1], d, params=[1=>1]) == vars(d)[1]*prms(d)[1]
   @test mono(d, param=1) == prms(d)[1]
   # deriv without index is wrt the first variable
@@ -5964,4 +5964,21 @@ end
   @test promote_type(TPS64{GTPSA.Dynamic}, T) == ForwardDiff.Dual{Nothing,TPS64{GTPSA.Dynamic},1}
   t = ReverseDiff.track(1.5)*x[1] + 2
   @test t isa ReverseDiff.TrackedReal && ReverseDiff.value(t) == 1.5*x[1] + 2
+end
+
+@testset "Dynamic: Errors of the C library" begin
+  # Errors of the C library throw a GTPSA.GTPSAError (the C library used to exit)
+  d = Descriptor(3, 4)
+  x = vars(d)
+  f = sin(x[1])*exp(x[2]) + x[3]^2
+  @test_throws GTPSA.GTPSAError inv(x[1])
+  @test_throws GTPSA.GTPSAError log(-1 + x[2])
+  @test_throws GTPSA.GTPSAError x[1]^-0.5
+  @test_throws GTPSA.GTPSAError @FastGTPSA sin(x[1]) + 1/x[2]
+  @test !GTPSA.checktemps(d)
+  GTPSA.cleartemps!(d)
+  @test GTPSA.checktemps(d)
+  @test sin(x[1])*exp(x[2]) + x[3]^2 == f
+  @test (@FastGTPSA sin(x[1])*exp(x[2]) + x[3]^2) == f
+  @test occursin("invalid domain inv", sprint(showerror, try; inv(x[1]); catch e; e; end))
 end

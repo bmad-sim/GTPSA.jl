@@ -119,7 +119,8 @@ function c_to_jl_type(type_c, return_type=false)
 end
 
 function get_jl_fun_info(fun)
-  name = strip(replace(fun[1:findnext("(", fun, 1)[1]-1], "!" => ""))
+  fun = replace(fun, r"tpsptrs\((\w+)\)" => s"\1")  # arrays of TPSs: tpsptrs(ma)::Ptr{TPS64}
+  name =strip(replace(fun[1:findnext("(", fun, 1)[1]-1], "!" => ""))
   fun = strip(fun[findnext("(", fun, 1)[1]+1:end])
   if occursin("::", fun[findlast(")", fun)[1]:end])
     return_type = fun[findlast("::", fun)[1]+2:end]

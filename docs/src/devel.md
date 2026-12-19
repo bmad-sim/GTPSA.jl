@@ -32,32 +32,27 @@ Note that `unsafe_load` of a `Ptr` to a mutable struct, e.g. a `TPS64`, allocate
 
 ## TPS
 
-The `TPS64` struct in Julia corresponds exactly to the C struct `tpsa` and `ComplexTPS64` struct in Julia corresponds exactly to `ctpsa` in C. To understand fully the `TPS` struct, some history is needed:
+The memory of a `TPS64` in Julia is exactly the C struct `tpsa`, and that of a `ComplexTPS64` the C struct `ctpsa`. To understand fully the `TPS` struct, some history is needed:
 
 In early development versions of `GTPSA.jl`, the `TPS` struct was very similar to the `Descriptor` struct: it used to just wrap a C `Ptr` to a low-level struct, and instead be `mutable` so out-of-scope `TPS`s and temporaries are cleaned up. This at the time seemed like the simplest solution, since in Julia there is no way to tag C pointers for Julia garbage collection. This created some problems though: firstly, there is one indirection because Julia would tag that particular mutable wrapper struct for GC, but then the member `Ptr` of that struct pointed to a different place in memory that had to be cleaned up. Secondly, when calling GTPSA C functions that want a `Vector` of `TPS` (e.g. `Ptr` to `TPS`), you would need to do a `map(t->t.tpsa, x)` where `x` is a `Vector{TPS64}` and `tpsa` is the field member of the wrapper TPS struct. Thirdly, and perhaps most significantly, Julia is not aware of how much memory the C is using. Therefore, it will not call the garbage collector very often, even if actually >100GB of memory is being used. Sometimes the OS will just kill the Julia process.
 
-In order to get around these problems, we must allocate the entire mutable `TPS` struct in Julia instead of in the C code (e.g. using `GTPSA.mad_tpsa_newd`). We then can use `pointer_from_objref` in Julia to get a pointer to that mutable, Julia-owned struct to pass to the C functions. 
+In order to get around these problems, the memory of the `TPS` must be allocated in Julia instead of in the C code (e.g. using `GTPSA.mad_tpsa_newd`). In the GTPSA C code, the `coef` member array is a [flexible array member](https://en.wikipedia.org/wiki/Flexible_array_member): instead of the struct storing a pointer to an array, the coefficients are stored right after the struct, with variable size. In GTPSA.jl v1, the C structs were changed to use a pointer `coef` instead, so that a mutable Julia struct with the same fields could be passed to C, with the coefficients allocated by `@ccall jl_malloc` and freed in its finalizer. This turned out to cost much more than the indirection: with a pointer `coef`, the C compiler must assume that writing a header field (`lo`, `hi`, of a character type) may change `coef`, so it reloads it and does not vectorize the loops over the coefficients (`mad_tpsa_add` and `mad_tpsa_mul` were about 2x slower), and each `TPS` needed two allocations, a finalizer and a `free`.
 
-Sounds simple enough, right? If only! In the GTPSA C code, the `coef` member array is something called a [flexible array member](https://en.wikipedia.org/wiki/Flexible_array_member). This is great in C, because instead of the struct storing a pointer to an array (which would cause an indirection every time the `coef` array is accessed in a `TPS`), it actually stores the array right there in the struct, with variable size. This gives some performance gains. In Julia, there is no such analog. For those who know about `StaticArrays.jl`, you might think an `SVector` could work, but surprise, it doesn't because you cannot mutate the fields of an `SVector` and neither can the C code.
+Since v2, the C structs are MAD-NG's, with the flexible array member. A `TPS64` is an immutable struct with one field, `m`, a `Memory{Float64}` (a `Vector{Float64}` on Julia 1.10) holding the whole C struct: the header (`GTPSA.TPSHeader`, 32 bytes), then the coefficients up to the max order. The memory is allocated by Julia, so the garbage collector knows about it and frees it without a finalizer, and it is initialized by the C library (`mad_tpsa_init`, which MAD-NG's LuaJIT interface uses the same way). The fields of the header can be read as properties, e.g. `t.mo`, `t.d`. A `TPS` is one allocation (two for large `TPS`s, whose memory Julia allocates separately).
 
-So the only solution it seems is to change the actual C struct in `mad_tpsa_impl.h` and `mad_ctpsa_impl.h` to use regular arrays for `coef` instead of flexible array members, and indeed this is what is done for `GTPSA.jl`. For the `TPS`s created by the C library itself (e.g. its own temporaries), the coefficients are still allocated in the same block as the struct, right after it, and `coef` points to them. There is a tiny speed reduction due to the indirection of accessing `coef`, however the benefits of Julia's garbage collector knowing how much memory it's using, and keeping memory usage sane, is worth the very tiny cost.
-
-On the Julia side, it turns out you cannot just use a regular `Vector` for the `coef` array in the `TPS` struct, because Julia's `Vector` structs are quite complex and play a lot of tricks. You might actually be able to use an `MVector` from `StaticArrays`, however using this struct might make `GTPSA.jl` significantly more complex because the size of the array has to be known at compile-time or else you suffer the drastic performance reductions caused by type-instabilities. The complexity of using this could be checked at some point in the future.
-
-The decided solution was to, in the Julia, `@ccall jl_malloc` for the `coef` array, and in the finalizer for the mutable `TPS` struct call `@ccall jl_free` for the `coef` array. This gives us C-style arrays that Julia's garbage collector knows about, and so will make sure to keep the memory usage sane.
-
-When `@ccall` is used, the arguments are `Base.unsafe_convert`ed to the corresponding specified argument types. Therefore, for `TPS` all we had to do then was define
+When `@ccall` is used, the arguments are `Base.cconvert`ed and then `Base.unsafe_convert`ed to the corresponding specified argument types. Therefore, for `TPS` all we had to do then was define
 ```julia
-Base.unsafe_convert(::Type{Ptr{TPS64}}, t::TPS64) = Base.unsafe_convert(Ptr{TPS64},pointer_from_objref(t))
+Base.cconvert(::Type{Ref{TPS64}}, t::TPS64) = t
+Base.unsafe_convert(::Type{Ref{TPS64}}, t::TPS64) = Ptr{TPS64}(pointer(getfield(t, :m)))
 ```
- and now we can pass our `TPS` structs to C using `@ccall`.
+ and now we can pass our `TPS` structs to C using `@ccall` (`ccall` keeps `t`, and so its memory, alive during the call).
 
 
 ## TempTPS
 
 The temporaries used by `@FastGTPSA` are `TPS`s kept in a stack owned by the current task, one stack per `Descriptor` and number type (stored in `task_local_storage()`). Because `unsafe_load` of a `Ptr{<:TPS}` creates a copy and allocates, we do not pass the temporaries around as `TPS`s, but as the immutable `GTPSA.TempTPS`, which holds a pointer to the `TPS` in the stack and a reference to the stacks it belongs to. Taking a temporary takes the next `TPS` of the stack (allocating a new one if all are in use, which only happens the first time an expression needs it), and releasing it gives it back. Because each task has its own stacks, tasks and threads never share temporaries, also if a task yields (and so may change thread) in the middle of an expression. To find the stacks of the current task quickly, the last ones found on each thread are cached: a task can only change thread when it yields, so the entry of a thread is only used by the task running on it, and it is checked to belong to that task.
 
-In Julia, in order to access the fields of a `TempTPS` (e.g. `mo`) via `unsafe_load` without allocating, we need an immutable struct having the same structure as `TPS`. This is the purpose of `GTPSA.LowTempTPS`. We need to use the `mo` field for `@FastGTPSA` to finally allocate the result `TPS` with the `mo` of the result `TempTPS`.
+The fields of a `TempTPS` (e.g. `mo`) are read with `unsafe_load` of a `Ptr{GTPSA.TPSHeader}`, the immutable struct of the header of the C struct. We need to use the `mo` field for `@FastGTPSA` to finally allocate the result `TPS` with the `mo` of the result `TempTPS`.
 
 As with `TPS`, we also had to define `Base.cconvert` for `TempTPS` so we can `@ccall`. In this case, it returns the member `Ptr` of the `TempTPS`.
 
@@ -89,17 +84,9 @@ All arithmetic operators are changed to `GTPSA.:<special symbols>`, e.g. `+` →
 
 ## Calling the C-library with pointers and pointer-to-pointers
 
-All of the GTPSA map functions require a vector of `TPS` as input, in C `**tpsa`. In Julia, this works automatically for `AbstractArray{<:Union{TPS64,ComplexTPS64}}` by specifying the C argument type in the C call as `::Ptr{TPS64}` or `::Ptr{ComplexTPS64}`. 
-However, this can be misleading to those C inputs which require `*tpsa`, e.g. also `::Ptr{TPS64}`. For consistency in the low level library interface, all *pointers* are specified as `::Ref{TPS64}` and `::Ref{ComplexTPS64}`, and *pointers-to-pointers* are specified as `Ptr`s. For single `TPS`s, the `cconvert` to `Ref` in the `ccall` is handled automatically.
+All of the GTPSA map functions require a vector of `TPS` as input, in C `**tpsa`. For consistency in the low level library interface, all *pointers* are specified as `::Ref{TPS64}` and `::Ref{ComplexTPS64}`, and *pointers-to-pointers* are specified as `Ptr`s. For single `TPS`s, the `cconvert` to `Ref` in the `ccall` is handled automatically (see above). A pointer-to-pointer argument `ma` is passed as `GTPSA.tpsptrs(ma)::Ptr{TPS64}`: `tpsptrs` gives a `Vector` of the pointers to the memory of each `TPS` in the array `ma` (or a `Ref` to the pointer of `ma` if it is a single `TPS`, so that map functions can be called with a single `TPS` without allocating an array). Defining `Base.cconvert` for arrays of `TPS`s instead would be ambiguous with the methods of `Base` for its array types.
 
- However, in some cases, one might have only a single `TPS64` and would like the call the corresponding map functions without having to allocate an array. After some experimenting, I've found the following overrides to gives zero allocations:
-```julia
-Base.unsafe_convert(::Type{Ptr{TPS64}}, r::Base.RefValue{Ptr{TPS64{D}}}) where {D} = Base.unsafe_convert(Ptr{TPS64}, Base.unsafe_convert(Ptr{TPS64{D}}, Base.unsafe_convert(Ptr{Cvoid}, r)))
-Base.cconvert(::Type{Ptr{TPS64}}, t::TPS64{D}) where {D} = Ref(Base.unsafe_convert(Ptr{TPS64{D}}, pointer_from_objref(t)))
-```
-NOTE: We need to have a `GC.@preserve` before the cconvert to keep `t` valid! As such, you will see in all map functions a call to `GC.@preserve`. 
-
-This override is only necessary for the mutable `TPS`. The other array inputs of `isbits` types are ok and basically have the above defined for them. See [this discussion for more details](https://github.com/JuliaLang/julia/issues/56873#event-15727452235).
+NOTE: `tpsptrs` gives raw pointers, so the `TPS`s must be kept alive with `GC.@preserve` around the `@ccall`. As such, you will see in all map functions a call to `GC.@preserve`.
 
 ## Low-Level
 

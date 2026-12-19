@@ -560,8 +560,8 @@ end
 
 @testset "Static: Indexing" begin
   d = Descriptor(3, 10; np=2, po=10, ko=10, to=10)
-  v = vars(TPS64{d})
-  p = prms(TPS64{d})
+  v = vars(Val(d))
+  p = prms(Val(d))
   tol = 1e-18
 
   f = sin(v[1])
@@ -3600,7 +3600,7 @@ end
 end
 
 @testset "Static: FastGTPSA - Block + Block Allocations" begin
-  d = Descriptor(3, 7); x = vars(TPS64{d}); y= rand(3)
+  d = Descriptor(3, 7); x = vars(Val(d)); y= rand(3)
   tol = 1e-14
   @FastGTPSA begin
     t1 = x[1]^3*sin(x[2])/log(2+x[3])-exp(x[1]*x[2])*im;
@@ -4010,7 +4010,7 @@ end
     y170 = complex($t) - $t
   end
 
-  @test a1.allocs == 170*2
+  @test a1.allocs == 170  # one allocation per TPS
   a2 = @benchmark @FastGTPSA! begin
     $x[1  ]= $t1 + $t2 - $t3
     $x[2  ]= $t2 + $t1 - $t3
@@ -4322,7 +4322,7 @@ end
     y246 = hypot(1,t2,3+3im) - hypot(1,2,3+3im)
     y247 = hypot(1+1im,2,t3) - hypot(1+1im,2,3)
   end
-  @test a1.allocs == 50*2
+  @test a1.allocs == 50  # one allocation per TPS
 
   a2 = @benchmark @FastGTPSA! begin
     $x[171] = sqrt($t) - sqrt($v)
@@ -5960,8 +5960,8 @@ end
 @testset "Static: Taylor map benchmark against ForwardDiff" begin
   include("../benchmark/track.jl")
   d = Descriptor(6, 2; np=52, po=2, ko=2, to=2)
-  z = vars(TPS64{d})
-  k = prms(TPS64{d})
+  z = vars(Val(d))
+  k = prms(Val(d))
   map = track_ring(z, 0.36+k[1], 1.2+k[2], k[3:end])
   jFD, hFD = benchmark_ForwardDiff2()
   tol = 1e-10

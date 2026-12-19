@@ -1959,7 +1959,7 @@ equations) from the passed Hamiltonian, defined as `[da/dp1, -da/dq1, ...]`
 function mad_tpsa_vec2fld!(na::Cint, a::RealTPS, mc)
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   GC.@preserve mc begin
-  @ccall MAD_TPSA.mad_tpsa_vec2fld(na::Cint, a::Ref{TPS64}, mc::Ptr{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_vec2fld(na::Cint, a::Ref{TPS64}, tpsptrs(mc)::Ptr{TPS64})::Cvoid
   end
 end
 
@@ -1981,7 +1981,7 @@ from ther vector field (in the form `[da/dp1, -da/dq1, ...]`)
 function mad_tpsa_fld2vec!(na::Cint, ma, c::RealTPS)
   eltype(ma) <: RealTPS || error("ma must have eltype <: RealTPS !")
   GC.@preserve ma begin
-  @ccall MAD_TPSA.mad_tpsa_fld2vec(na::Cint, ma::Ptr{TPS64}, c::Ref{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_fld2vec(na::Cint, tpsptrs(ma)::Ptr{TPS64}, c::Ref{TPS64})::Cvoid
   end
 end
 
@@ -2002,7 +2002,7 @@ Calculates `dot(ma, grad(b))`
 function mad_tpsa_fgrad!(na::Cint, ma, b::RealTPS, c::RealTPS)
   eltype(ma) <: RealTPS || error("ma must have eltype <: RealTPS !")
   GC.@preserve ma begin
-  @ccall MAD_TPSA.mad_tpsa_fgrad(na::Cint, ma::Ptr{TPS64}, b::Ref{TPS64}, c::Ref{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_fgrad(na::Cint, tpsptrs(ma)::Ptr{TPS64}, b::Ref{TPS64}, c::Ref{TPS64})::Cvoid
   end
 end
 
@@ -2026,7 +2026,7 @@ function mad_tpsa_liebra!(na::Cint, ma, mb, mc)
   eltype(mb) <: RealTPS || error("mb must have eltype <: RealTPS !")
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_tpsa_liebra(na::Cint, ma::Ptr{TPS64}, mb::Ptr{TPS64}, mc::Ptr{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_liebra(na::Cint, tpsptrs(ma)::Ptr{TPS64}, tpsptrs(mb)::Ptr{TPS64}, tpsptrs(mc)::Ptr{TPS64})::Cvoid
   end
 end
 
@@ -2051,7 +2051,7 @@ function mad_tpsa_exppb!(na::Cint, ma, nb::Cint, mb, mc)
   eltype(mb) <: RealTPS || error("mb must have eltype <: RealTPS !")
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_tpsa_exppb(na::Cint, ma::Ptr{TPS64}, nb::Cint, mb::Ptr{TPS64}, mc::Ptr{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_exppb(na::Cint, tpsptrs(ma)::Ptr{TPS64}, nb::Cint, tpsptrs(mb)::Ptr{TPS64}, tpsptrs(mc)::Ptr{TPS64})::Cvoid
   end
 end
 
@@ -2075,7 +2075,7 @@ function mad_tpsa_logpb!(na::Cint, ma, mb, mc)
   eltype(mb) <: RealTPS || error("mb must have eltype <: RealTPS !")
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_tpsa_logpb(na::Cint, ma::Ptr{TPS64}, mb::Ptr{TPS64}, mc::Ptr{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_logpb(na::Cint, tpsptrs(ma)::Ptr{TPS64}, tpsptrs(mb)::Ptr{TPS64}, tpsptrs(mc)::Ptr{TPS64})::Cvoid
   end
 end
 
@@ -2100,7 +2100,7 @@ function mad_tpsa_bchpb!(na::Cint, ma, mb, mc, n::Cint)
   eltype(mb) <: RealTPS || error("mb must have eltype <: RealTPS !")
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_tpsa_bchpb(na::Cint, ma::Ptr{TPS64}, mb::Ptr{TPS64}, mc::Ptr{TPS64}, n::Cint)::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_bchpb(na::Cint, tpsptrs(ma)::Ptr{TPS64}, tpsptrs(mb)::Ptr{TPS64}, tpsptrs(mc)::Ptr{TPS64}, n::Cint)::Cvoid
   end
 end
 
@@ -2122,7 +2122,7 @@ If `hi` is `true`, gets the maximum `hi` of the map instead of `mo`
 function mad_tpsa_mord(na::Cint, ma, hi::Bool)::Cuchar
   eltype(ma) <: RealTPS || error("ma must have eltype <: RealTPS !")
   GC.@preserve ma begin
-  ret = @ccall MAD_TPSA.mad_tpsa_mord(na::Cint, ma::Ptr{TPS64}, hi::Bool)::Cuchar
+  ret = @ccall MAD_TPSA.mad_tpsa_mord(na::Cint, tpsptrs(ma)::Ptr{TPS64}, hi::Bool)::Cuchar
   end
   return ret
 end
@@ -2143,7 +2143,7 @@ Computes the norm of the map (sum of absolute value of coefficients of all TPSAs
 function mad_tpsa_mnrm(na::Cint, ma)::Cdouble
   eltype(ma) <: RealTPS || error("ma must have eltype <: RealTPS !")
   GC.@preserve ma begin
-  nrm = @ccall MAD_TPSA.mad_tpsa_mnrm(na::Cint, ma::Ptr{TPS64})::Cdouble
+  nrm = @ccall MAD_TPSA.mad_tpsa_mnrm(na::Cint, tpsptrs(ma)::Ptr{TPS64})::Cdouble
   end
   return nrm
 end
@@ -2167,7 +2167,7 @@ function mad_tpsa_minv!(na::Cint, ma, nb::Cint, mc)
   eltype(ma) <: RealTPS || error("ma must have eltype <: RealTPS !")
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_tpsa_minv(na::Cint, ma::Ptr{TPS64}, nb::Cint, mc::Ptr{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_minv(na::Cint, tpsptrs(ma)::Ptr{TPS64}, nb::Cint, tpsptrs(mc)::Ptr{TPS64})::Cvoid
   end
 end
 
@@ -2192,7 +2192,7 @@ function mad_tpsa_pminv!(na::Cint, ma, nb::Cint, mc, select)
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   eltype(select) == Cint || error("select must have eltype Cint !")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_tpsa_pminv(na::Cint, ma::Ptr{TPS64}, nb::Cint, mc::Ptr{TPS64}, select::Ptr{Cint})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_pminv(na::Cint, tpsptrs(ma)::Ptr{TPS64}, nb::Cint, tpsptrs(mc)::Ptr{TPS64}, select::Ptr{Cint})::Cvoid
   end
 end
 
@@ -2216,7 +2216,7 @@ function mad_tpsa_compose!(na::Cint, ma, nb::Cint, mb, mc)
   eltype(mb) <: RealTPS || error("mb must have eltype <: RealTPS !")
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   GC.@preserve ma mb mc begin
-  @ccall MAD_TPSA.mad_tpsa_compose(na::Cint, ma::Ptr{TPS64}, nb::Cint, mb::Ptr{TPS64}, mc::Ptr{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_compose(na::Cint, tpsptrs(ma)::Ptr{TPS64}, nb::Cint, tpsptrs(mb)::Ptr{TPS64}, tpsptrs(mc)::Ptr{TPS64})::Cvoid
   end
 end
 
@@ -2240,7 +2240,7 @@ function mad_tpsa_translate!(na::Cint, ma, nb::Cint, tb, mc)
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   eltype(tb) == Cdouble || error("tb must have eltype Cdouble !")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_tpsa_translate(na::Cint, ma::Ptr{TPS64}, nb::Cint, tb::Ptr{Cdouble}, mc::Ptr{TPS64})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_translate(na::Cint, tpsptrs(ma)::Ptr{TPS64}, nb::Cint, tb::Ptr{Cdouble}, tpsptrs(mc)::Ptr{TPS64})::Cvoid
   end
 end
 
@@ -2264,7 +2264,7 @@ function mad_tpsa_eval!(na::Cint, ma, nb::Cint, tb, tc)
   eltype(tb) == Cdouble || error("tb must have eltype Cdouble !")
   eltype(tc) == Cdouble || error("tc must have eltype Cdouble !")
   GC.@preserve ma begin
-  @ccall MAD_TPSA.mad_tpsa_eval(na::Cint, ma::Ptr{TPS64}, nb::Cint, tb::Ptr{Cdouble}, tc::Ptr{Cdouble})::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_eval(na::Cint, tpsptrs(ma)::Ptr{TPS64}, nb::Cint, tb::Ptr{Cdouble}, tc::Ptr{Cdouble})::Cvoid
   end
 end
 
@@ -2290,7 +2290,7 @@ function mad_tpsa_mconv!(na::Cint, ma, nc::Cint, mc, n::Cint, t2r_, pb::Cint)
   eltype(mc) <: RealTPS || error("mc must have eltype <: RealTPS !")
   typeof(t2r_) == Ptr{Nothing} || eltype(t2r_) == Cint || error("t2r_ must have eltype Cint if provided!")
   GC.@preserve ma mc begin
-  @ccall MAD_TPSA.mad_tpsa_mconv(na::Cint, ma::Ptr{TPS64}, nc::Cint, mc::Ptr{TPS64}, n::Cint, t2r_::Ptr{Cint}, pb::Cint)::Cvoid
+  @ccall MAD_TPSA.mad_tpsa_mconv(na::Cint, tpsptrs(ma)::Ptr{TPS64}, nc::Cint, tpsptrs(mc)::Ptr{TPS64}, n::Cint, t2r_::Ptr{Cint}, pb::Cint)::Cvoid
   end
 end
 
@@ -2446,7 +2446,7 @@ the maximum order of the descriptor. `t` is modified in place and also returned.
 - `t`  -- TPSA initialized to descriptor `d` with maximum order `mo`
 """
 function mad_tpsa_init!(t::RealTPS, d::Ptr{Desc}, mo::Cuchar)::RealTPS
-  t = @ccall MAD_TPSA.mad_tpsa_init(t::Ref{TPS64}, d::Ptr{Desc}, mo::Cuchar)::Ptr{TPS64}
+  @ccall MAD_TPSA.mad_tpsa_init(t::Ref{TPS64}, d::Ptr{Desc}, mo::Cuchar)::Ptr{TPS64}
   return t
 end
 

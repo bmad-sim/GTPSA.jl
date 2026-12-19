@@ -31,6 +31,8 @@ The v2 calls in the right column give exactly the same monomials as the v1 calls
 | `TPS{d}(x)`                             | `TPS64{d}(x)`                                                        |
 | `TPS64 <: Number`                       | `TPS64 <: Real`                                                      |
 
+`TPS64` and `ComplexTPS64` are immutable structs holding the memory of the C struct (the coefficients are still mutable: `t[1] = 2` and the in-place functions work as before). A `TPS` is one allocation (was two; two for large `TPS`s) and has no finalizer.
+
 `Array{TPS64}(undef, n)` and `TPS64[a, b]` now give arrays with the abstract element type `TPS64`, as for any parametric type. `zeros(TPS64, n)` and `ones(TPS64, n)` still give `Vector{TPS64{GTPSA.Dynamic}}`, and `TPS64{GTPSA.Dynamic}[a, b]` gives a concrete element type.
 
 ## Variables, parameters and monomials
@@ -41,8 +43,8 @@ The v2 calls in the right column give exactly the same monomials as the v1 calls
 | :--------------------                   | :--------------------                                                |
 | `vars(d)`, `params(d)`                  | `vars(d)`, `prms(d)`                                                 |
 | `complexvars(d)`, `complexparams(d)`    | `vars(ComplexTPS64, d)`, `prms(ComplexTPS64, d)`                     |
-| `@vars(d)`, `@params(d)`                | `vars(TPS64{d})`, `prms(TPS64{d})`                                   |
-| `@vars(d, complex=true)`                | `vars(ComplexTPS64{d})`                                              |
+| `@vars(d)`, `@params(d)`                | `vars(Val(d))`, `prms(Val(d))`                                       |
+| `@vars(d, complex=true)`                | `vars(ComplexTPS64, Val(d))`                                         |
 | `@vars(d, dynamic=true)`                | `vars(d)`                                                            |
 | `mono(i, use=d)`                        | `mono(i, d)`                                                         |
 | `complexmono(i)`                        | `mono(ComplexTPS64, i)`                                              |
@@ -69,4 +71,7 @@ To compare only the scalar parts, use `scalar(a) == scalar(b)`. Comparing `TPS`s
 ## Other changes
 
 - `one` of a matrix of `TPS`s is the identity matrix, and `inv` of a matrix of `TPS`s is the matrix inverse. On a vector of `TPS`s (a map), `one` and `inv` are unchanged.
+- `GTPSA.gradient`, `GTPSA.jacobian`, `GTPSA.jacobiant`, `GTPSA.hessian` (and their in-place versions) include the derivatives with respect to the parameters by default (`include_params=true`; was `false`).
+- Errors of the C library (e.g. `inv` of a `TPS` with a zero scalar part, invalid arguments) throw a `GTPSA.GTPSAError` instead of exiting Julia. An error raised after the C library allocated its temporaries leaks them (a few `TPS`s of memory per error).
+- `GTPSA.show_eps` defaults to `1e-14`, as in MAD-NG (was `eps(Float64)`). The unused globals `GTPSA.show_sparse` and `GTPSA.show_header` are removed.
 - Julia v1.10 or later is required.

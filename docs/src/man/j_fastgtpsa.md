@@ -3,7 +3,7 @@
 
 The thread-safe macros [`@FastGTPSA`/`@FastGTPSA!`](@ref fastgtpsa) can be used to speed up evaluation of expressions that may contain `TPS`s. **Both macros are completely transparent to all other types, so they can be prepended to any existing expressions while still maintaining type-generic code.** Any functions in the expression that are not overloaded by GTPSA will be ignored. Both macros do **not** use any `-ffast-math` business (so still IEEE compliant), but instead will use a stack of temporaries owned by the current task for any temporaries that may be generated during evaluation of the expression. Tasks and threads never share their temporaries.
 
-The first macro, `@FastGTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires two allocations), instead of a `TPS` for every temporary:
+The first macro, `@FastGTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires one allocation), instead of a `TPS` for every temporary:
 
 ```@repl
 using GTPSA, BenchmarkTools
@@ -66,7 +66,7 @@ If errors are thrown during usage of `@FastGTPSA`/`@FastGTPSA!`, temporaries in 
 
 Without using the macro, each time an operation is performed using a TPS, a new TPS is dynamically-allocated containing the result. For example in the above expression, the calculation of `sin(Δx[2])` creates a new TPS, and the calculation of `Δx[1]^3` also creates a new TPS. The multiplication of these two resulting TPSs creates a new TPS, and so on until a TPS containing the full result of the evaluated expression is obtained. The intermediate TPSs that must be created to evaluate the expression are referred to as *temporaries*, because they only exist temporarily. Julia's garbage collector notices when the dynamically-allocated temporaries are no longer in scope, and cleans up that memory when it decides it's a good time to. This process can cause slowdowns in performance critical code however, especially in more complicated expressions where a lot of temporaries are created.
 
-Both `@FastGTPSA` and `@FastGTPSA!` basically tell the code to instead use a stack of TPSs owned by the current task for the temporaries during evaluation of the expression. The stack is allocated the first time an expression needs it, and reused afterwards, so there is no dynamic memory allocation; for `@FastGTPSA`, the number of allocations is reduced to two (which is one single `TPS`), and for `@FastGTPSA!` the number of allocations is zero.
+Both `@FastGTPSA` and `@FastGTPSA!` basically tell the code to instead use a stack of TPSs owned by the current task for the temporaries during evaluation of the expression. The stack is allocated the first time an expression needs it, and reused afterwards, so there is no dynamic memory allocation; for `@FastGTPSA`, the number of allocations is reduced to one (which is one single `TPS`), and for `@FastGTPSA!` the number of allocations is zero.
 
 The speedup of using the macro can be quite significant. See our [example](https://github.com/bmad-sim/GTPSA.jl/blob/main/benchmark/track.jl), where we observe a x2 speedup at 2nd order. 
 

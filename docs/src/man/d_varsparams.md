@@ -9,10 +9,10 @@
 Δk  = prms(ComplexTPS64, descriptor)
 
 # Static Descriptor Resolution:
-Δx  = vars(TPS64{descriptor})
-Δk  = prms(TPS64{descriptor})
-Δx  = vars(ComplexTPS64{descriptor})
-Δk  = prms(ComplexTPS64{descriptor})
+Δx  = vars(Val(descriptor))
+Δk  = prms(Val(descriptor))
+Δx  = vars(ComplexTPS64, Val(descriptor))
+Δk  = prms(ComplexTPS64, Val(descriptor))
 ```
 
 ## Dynamic `Descriptor` Resolution
@@ -35,23 +35,23 @@ d5 = Descriptor(3, 5; np=2, po=5, to=5); # 3 vars, 2 params, all to order 5
 ```
 
 ## Static `Descriptor` Resolution
-`Δx = vars(TPS64{descriptor})` creates a vector of `TPS64{descriptor}`s corresponding to each of the variables in the GTPSA `descriptor`.
+`Δx = vars(Val(descriptor))` creates a vector of `TPS64{descriptor}`s corresponding to each of the variables in the GTPSA `descriptor`.
 
 ------
 
-`Δk = prms(TPS64{descriptor})` creates a vector of `TPS64{descriptor}`s corresponding to each of the parameters in the GTPSA `descriptor`.
+`Δk = prms(Val(descriptor))` creates a vector of `TPS64{descriptor}`s corresponding to each of the parameters in the GTPSA `descriptor`.
 
 ------
 
-`ComplexTPS64{descriptor}` in place of `TPS64{descriptor}` creates `ComplexTPS64`s instead.
+`Δx = vars(ComplexTPS64, Val(descriptor))` and `Δk = prms(ComplexTPS64, Val(descriptor))` create `ComplexTPS64{descriptor}`s instead.
 
 ### Examples
 ```@repl desc5
 using GTPSA;  #hide
 d5 = Descriptor(3, 5; np=2, po=5, to=5); # 3 vars, 2 params, all to order 5
-Δx = vars(TPS64{d5})
-Δxc = vars(ComplexTPS64{d5})
-Δk = prms(ComplexTPS64{d5})
+Δx = vars(Val(d5))
+Δxc = vars(ComplexTPS64, Val(d5))
+Δk = prms(ComplexTPS64, Val(d5))
 ```
 
 ## Documentation

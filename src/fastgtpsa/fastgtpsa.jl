@@ -85,7 +85,7 @@ end
 Macro to speed up evaluation of mathematical expressions containing TPSs.
 The temporaries generated during evaluation of the expression are drawn 
 from a stack of temporaries owned by the current task, reducing the number 
-of heap allocations to 2 (which is for a single TPS) for the result. 
+of heap allocations to 1 (which is for a single TPS) for the result. 
 @FastGTPSA is completely transparent to all other types, so it can be 
 prepended to expressions while still maintaining type-generic code.
 
@@ -95,10 +95,10 @@ julia> using GTPSA, BenchmarkTools
 julia> d = Descriptor(3,7); Δx = vars(d);
 
 julia> t = @btime \$Δx[1]^3*sin(\$Δx[2])/log(2+\$Δx[3])-exp(\$Δx[1]*\$Δx[2])*im;
-  3.047 μs (20 allocations: 12.47 KiB)
+  2.167 μs (10 allocations: 12.47 KiB)
 
 julia> t = @btime @FastGTPSA \$Δx[1]^3*sin(\$Δx[2])/log(2+\$Δx[3])-exp(\$Δx[1]*\$Δx[2])*im;
-  2.458 μs (2 allocations: 2.05 KiB)
+  2.139 μs (1 allocation: 1.98 KiB)
 ```
 
 `@FastGTPSA` can also be prepended to a block of code, in which case it 
@@ -111,7 +111,7 @@ julia> @btime @FastGTPSA begin
        a = t1+t2
        L = 5+3*exp(7)
        end
-  5.292 μs (6 allocations: 6.14 KiB)
+  4.351 μs (3 allocations: 5.95 KiB)
 ```
 
 Broadcasted expressions (with `f.(x)`, `.+` or `@.`) are not rewritten: 
@@ -172,15 +172,15 @@ julia> d = Descriptor(3,7); Δx = vars(d);
 julia> t = ComplexTPS64(); # Pre-allocate
 
 julia> @btime @FastGTPSA! \$t = \$Δx[1]^3*sin(\$Δx[2])/log(2+\$Δx[3])-exp(\$Δx[1]*\$Δx[2])*im;
-  2.653 μs (0 allocations: 0 bytes)
+  2.162 μs (0 allocations: 0 bytes)
 
 julia> @btime @FastGTPSA! \$t ^= \$Δx[1]^3*sin(\$Δx[2])/log(2+\$Δx[3])-exp(\$Δx[1]*\$Δx[2])*im;
-  4.196 μs (0 allocations: 0 bytes)
+  3.578 μs (0 allocations: 0 bytes)
 
 julia> y = rand(3); z = 2; # transparent to non-TPS types 
 
 julia>  @btime @FastGTPSA! \$z = \$y[1]^3*sin(\$y[2])/log(2+\$y[3])-exp(\$y[1]*\$y[2])*im;
-  8.875 ns (0 allocations: 0 bytes)
+  7.708 ns (0 allocations: 0 bytes)
 ```
 
 Like `@FastGTPSA`, `@FastGTPSA!` can prepended to a block of code, in 
@@ -194,7 +194,7 @@ julia> @btime @FastGTPSA! begin
        \$t2 -= \$Δx[1]^3*sin(\$Δx[2])/log(2+\$Δx[3])-exp(\$Δx[1]*\$Δx[2])*im;
        \$z += 7
        end
-  5.104 μs (0 allocations: 0 bytes)
+  4.262 μs (0 allocations: 0 bytes)
 ```
 
 Broadcasted expressions and assignments (with `f.(x)`, `.+`, `.=` or `@.`) 

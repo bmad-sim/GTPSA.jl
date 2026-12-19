@@ -17,8 +17,7 @@ end
 # Descriptors, so a Vector is faster than a Dict). The last one found on each thread is cached:
 # a task can only change thread at a yield, so the entry of a thread is only used by the task
 # running on it, and it is checked to belong to that task.
-const TEMP_POOL_CACHE = Vector{Union{TempPool,Nothing}}()
-__init__() = append!(TEMP_POOL_CACHE, fill(nothing, Threads.maxthreadid()))
+const TEMP_POOL_CACHE = Vector{Union{TempPool,Nothing}}()  # (filled in __init__)
 
 function temp_pool(d::Ptr{Desc})
   tid = Threads.threadid()
@@ -66,7 +65,7 @@ struct TempTPS{T<:Union{Float64,ComplexF64},D}
     if s.n > length(s.t)
       t = tpstype(T, Dynamic)(p.d, MAD_TPSA_DEFAULT)
       push!(s.tps, t)
-      push!(s.t, pointer_from_objref(t))
+      push!(s.t, pointer(getfield(t, :m)))
     end
     return new{T,D}(@inbounds(s.t[s.n]), p)
   end
@@ -139,18 +138,4 @@ promote_rule(::Type{TempTPS{Float64,D}}, ::Type{ComplexTPS64{D}}) where {D} = Te
 promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{TPS64{D}}) where {D} = TempTPS{ComplexF64,D}
 promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{ComplexTPS64{D}}) where {D} = TempTPS{ComplexF64,D}
 
-getmo(t::TempTPS) = unsafe_load(Base.unsafe_convert(Ptr{LowTempTPS}, t.t)).mo
-
-# This struct just allows access to the fields of the temporaries
-# because unsafe_load of mutable structs causes allocation in Julia
-# instead of just reading the struct
-struct LowTempTPS
-  d::Ptr{Desc}                                            
-  lo::UInt8                
-  hi::UInt8     
-  mo::UInt8  
-  ao::UInt8
-  uid::Cint            
-  nam::NTuple{16,UInt8}  # NAMSZ = 16
-  # End of compatibility
-end
+getmo(t::TempTPS) = unsafe_load(Ptr{TPSHeader}(t.t)).mo

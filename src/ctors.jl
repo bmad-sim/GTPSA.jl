@@ -14,36 +14,41 @@ function unit_tps(::Type{T}, d::Union{Descriptor,Nothing}, prm::Bool) where {D,T
 end
 unit_tps(::Type{TPS64}, d, prm) = unit_tps(TPS64{Dynamic}, d, prm)
 unit_tps(::Type{ComplexTPS64}, d, prm) = unit_tps(ComplexTPS64{Dynamic}, d, prm)
+unit_tps(::Type{TPS64}, ::Val{D}, prm) where {D} = unit_tps(TPS64{D}, nothing, prm)
+unit_tps(::Type{ComplexTPS64}, ::Val{D}, prm) where {D} = unit_tps(ComplexTPS64{D}, nothing, prm)
 
 """
-    vars(d::Descriptor)
-    vars(tpstype, d::Descriptor)
+    vars([tpstype, ] d::Descriptor)
+    vars([tpstype, ] Val(d::Descriptor))
     vars(tpstype)
 
 Returns a `Vector` of `TPS`s corresponding to the variables of the `Descriptor` `d`, each 
-with its first order monomial coefficient set to 1. `tpstype` is the type of the `TPS`s, 
-which defaults to `TPS64`:
+with its first order monomial coefficient set to 1. `tpstype` is `TPS64` (the default) or 
+`ComplexTPS64`. `d` gives dynamic `Descriptor` resolution, `Val(d)` static; without `d`, 
+`GTPSA.desc_current` is used (dynamic):
 
 | Call                              | Result                                                     |
 | :-------------------              | :--------------------------------------------              |
 | `vars(d)`                         | `TPS64{GTPSA.Dynamic}`s with `Descriptor` `d`              |
 | `vars(ComplexTPS64, d)`           | `ComplexTPS64{GTPSA.Dynamic}`s with `Descriptor` `d`       |
-| `vars(TPS64{d})`                  | `TPS64{d}`s (static `Descriptor` resolution)               |
-| `vars(ComplexTPS64{d})`           | `ComplexTPS64{d}`s (static `Descriptor` resolution)        |
+| `vars(Val(d))`                    | `TPS64{d}`s (static `Descriptor` resolution)               |
+| `vars(ComplexTPS64, Val(d))`      | `ComplexTPS64{d}`s (static `Descriptor` resolution)        |
 """
-vars(d::Descriptor) = unit_tps(TPS64, d, false)
-vars(::Type{T}, d::Union{Descriptor,Nothing}=nothing) where {T<:TPS} = unit_tps(T, d, false)
+vars(d::Union{Descriptor,Val}) = unit_tps(TPS64, d, false)
+vars(T::Union{Type{TPS64},Type{ComplexTPS64}}, d::Union{Descriptor,Val,Nothing}=nothing) =
+  unit_tps(T, d, false)
 
 """
-    prms(d::Descriptor)
-    prms(tpstype, d::Descriptor)
+    prms([tpstype, ] d::Descriptor)
+    prms([tpstype, ] Val(d::Descriptor))
     prms(tpstype)
 
 Returns a `Vector` of `TPS`s corresponding to the parameters of the `Descriptor` `d`, each 
 with its first order monomial coefficient set to 1. The arguments are as for `vars`.
 """
-prms(d::Descriptor) = unit_tps(TPS64, d, true)
-prms(::Type{T}, d::Union{Descriptor,Nothing}=nothing) where {T<:TPS} = unit_tps(T, d, true)
+prms(d::Union{Descriptor,Val}) = unit_tps(TPS64, d, true)
+prms(T::Union{Type{TPS64},Type{ComplexTPS64}}, d::Union{Descriptor,Val,Nothing}=nothing) =
+  unit_tps(T, d, true)
 
 """
     mono([tpstype, ] monomialindex [, d::Descriptor]; param=nothing, params=nothing)
