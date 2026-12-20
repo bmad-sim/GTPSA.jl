@@ -55,12 +55,12 @@ julia> d = Descriptor(3, 10; np=2, po=10, ko=10, to=10);
 
 julia> mono(1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     1 0  0
 
 julia> mono(Val(d), prms=2=>1)
-TPS64{Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)}:
+TPS64{Descriptor(3, 10; np=2, po=10, ko=10, to=10)}:
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     0 0  0  5^1
 ```
@@ -69,18 +69,18 @@ TPS64{Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)}:
 ```julia-repl
 julia> mono((1,2,3))
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    6     1 2  3
 
 julia> mono(d, (0,0,3,2,1))
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    6     0 0  3  4^2  5^1
 
 julia> mono(Val(d), (1,0,0,0,1))
-TPS64{Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)}:
+TPS64{Descriptor(3, 10; np=2, po=10, ko=10, to=10)}:
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    2     1 0  0  5^1
 ```
@@ -89,19 +89,19 @@ TPS64{Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)}:
 ```julia-repl
 julia> mono(1=>1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     1 0  0
 
 julia> mono(2=>1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     0 1  0
 
 julia> mono(d, 1=>1, prms=2=>1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=3, VO=10, NP=2, PO=10, TO=10)
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    2     1 0  0  5^1
 ```

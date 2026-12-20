@@ -5844,9 +5844,14 @@ end
   ds = unsafe_load(d.desc)
   @test (ds.vo, ds.po, ds.mo) == (2, 3, 5)
   @test GTPSA.numcoefs(TPS64(d)) == nmonos(2, 3, 1, 5, (1, 2, 3, 1))
-  @test sprint(show, d) == "Descriptor(NV=2, VO=2, NP=2, PO=3, KO=1, NO=[ 1 2  4^1])"
-  @test sprint(show, Descriptor(2, 3; np=2, po=2, ko=2, to=3)) ==
-        "Descriptor(NV=2, VO=3, NP=2, PO=2, TO=3)"
+  @test sprint(show, d) == "Descriptor(2, 2; np=2, po=3, ko=1, to=5, no=[1, 2, 3, 1])"
+  @test sprint(show, Descriptor(2, 3; np=2, po=2, ko=2, to=3)) == "Descriptor(2, 3; np=2, po=2, ko=2, to=3)"
+  # show is the call of the constructor that gives the same Descriptor
+  for d1 in (Descriptor(4, 3), Descriptor(6, 2; np=2), Descriptor(6, 2; np=1, po=3), d,
+             Descriptor(2, 2; np=3, po=3, ko=2, to=4), Descriptor(3, 3; no=[3, 1, 2]))
+    @test eval(Meta.parse(sprint(show, d1))).desc == d1.desc
+  end
+  @test sprint(show, Descriptor(6, 2; np=2)) == "Descriptor(6, 2; np=2, po=1, ko=1, to=3)"
   @test_throws ErrorException Descriptor(2, 3; np=1, to=2)
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 2])
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 0, 1])

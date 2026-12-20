@@ -1,46 +1,15 @@
+# As the call of the constructor that gives this Descriptor: `ko` with two or more parameters (by
+# default there are no cross terms of parameters), `to` with parameters, `no` if not uniform
 function show(io::IO, d::Descriptor)
-  d.desc == C_NULL && (println(io, "Null"); return)
-  print(io, "Descriptor(")
+  d.desc == C_NULL && (print(io, "Null"); return)
   desc = unsafe_load(d.desc)
-  vo = desc.vo
-  nv = desc.nv
-  np = desc.np
-  nn = desc.nn
-  po = desc.po
-  uno = desc.uno
-  no_ = unsafe_wrap(Vector{Cuchar}, desc.no, nn)
-  no = convert(Vector{Int}, no_)
-
-  # As the header printed by the C library, with VO for its MO (the order of the variables)
-  if np != 0 || uno != 0
-    print(io, "NV=$nv, VO=$vo, NP=$np, PO=$po")
-  else
-    print(io, "NV=$nv, VO=$vo")
-  end
-  desc.ko < po && print(io, ", KO=$(desc.ko)")
-  desc.mo < vo+po && print(io, ", TO=$(desc.mo)")
-
-  if uno != 0
-    # print variables
-    print(io, ", NO=[")
-    for i in 1:2:nv-1
-      if i == 1
-        @printf(io, " %hhu %hhu", no[i], no[i+1])
-      else
-        @printf(io, "  %hhu %hhu", no[i], no[i+1])
-      end
-    end
-    if mod(nv, 2) != 0
-      @printf(io, "  %hhu", no[nv])
-    end
-
-    for i in nv+1:nv+np
-      if no[i] != po
-        @printf(io, "  %d^%hhu", i, no[i])
-      end
-    end
-    print(io, "]")
-    # FOR(i,nv,nv+np) if (ords[i] != po) fprintf(stream, "  %d^%hhu", i+1, ords[i]);
+  nv, np, nn = Int(desc.nv), Int(desc.np), Int(desc.nn)
+  print(io, "Descriptor($nv, $(Int(desc.vo))")
+  np > 0 && print(io, "; np=$np, po=$(Int(desc.po))")
+  np > 1 && print(io, ", ko=$(Int(desc.ko))")
+  np > 0 && print(io, ", to=$(Int(desc.mo))")
+  if desc.uno != 0
+    print(io, np > 0 ? ", " : "; ", "no=", Int.(unsafe_wrap(Vector{Cuchar}, desc.no, nn)))
   end
   print(io, ")")
   return
