@@ -255,6 +255,18 @@ par!(r::TPS, t::TPS, idx::Vararg{Any,N}; prms=()) where {N} =
   lowslice!(r, t, slicemono(t, idx, prmpairs(prms), ANY), true)
 
 # --- gradient, jacobian, hessian getters ---
+# Number of first-order derivatives, and these derivatives
+numderivs(t::TPS, include_prms) = Int(include_prms ? numnn(t) : numvars(t))
+function lowgradient!(result::AbstractVector, t::TPS)
+  if result isa StridedVector{numtype(t)} && stride(result, 1) == 1
+    getv!(t, 1, length(result), result)
+  else
+    for i in eachindex(result)
+      result[i] = geti(t, i)
+    end
+  end
+  return result
+end
 
 """
     GTPSA.gradient!(result, t::TPS; include_prms=true, unsafe_inbounds=false)
@@ -267,7 +279,7 @@ in the TPS.
 
 ### Input
 - `t`               -- `TPS`/`ComplexTPS64` to extract the gradient from
-- `include_prms`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
+- `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
 
 ### Output
@@ -275,14 +287,9 @@ in the TPS.
 """
 function gradient!(result, t::TPS; include_prms=true, unsafe_inbounds=false)
   Base.require_one_based_indexing(result)
-  n = numvars(t)
-  if include_prms
-    n += numprms(t)
-  end
-  if !unsafe_inbounds && length(result) != n
+  unsafe_inbounds || length(result) == numderivs(t, include_prms) ||
     error("Incorrect size for result")
-  end
-  getv!(t, 1, length(result), result)
+  lowgradient!(result, t)
   return
 end
 
@@ -301,15 +308,8 @@ first-order monomial coefficients already in the TPS.
 ### Output
 - `grad`           -- Gradient of the TPS
 """
-function gradient(t::TPS; include_prms=true)
-  n = numvars(t)
-  if include_prms
-    n += numprms(t)
-  end
-  grad = Vector{numtype(t)}(undef, n)
-  getv!(t, 1, n, grad)
-  return grad
-end
+gradient(t::TPS; include_prms=true) =
+  lowgradient!(Vector{numtype(t)}(undef, numderivs(t, include_prms)), t)
 
 """
     GTPSA.jacobian!(result, m::AbstractArray{<:TPS}; include_prms=true, unsafe_inbounds=false)
@@ -322,7 +322,7 @@ in the TPSs.
 
 ### Input
 - `m`               -- Array of TPSs to extract the Jacobian from, must be 1-based indexing
-- `include_prms`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
+- `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
 
 ### Output
@@ -330,16 +330,8 @@ in the TPSs.
 """
 function jacobian!(result, m::AbstractArray{<:TPS}; include_prms=true, unsafe_inbounds=false)
   Base.require_one_based_indexing(result, m)
-  n = numvars(first(m))
-  if include_prms
-    n += numprms(first(m))
-  end
-  
-  if !unsafe_inbounds && size(result) != (length(m), n)
+  unsafe_inbounds || size(result) == (length(m), numderivs(first(m), include_prms)) ||
     error("Incorrect size for result")
-  end
-
-
   for i=1:size(result, 2)
     for j=1:size(result, 1)
       result[j,i] = geti(m[j], i)
@@ -364,12 +356,7 @@ the first-order monomial coefficients already in the TPSs.
 - `J`              -- Jacobian of `m`
 """
 function jacobian(m::AbstractArray{<:TPS}; include_prms=true)
-  Base.require_one_based_indexing(m)
-  n = numvars(first(m))
-  if include_prms
-    n += numprms(first(m))
-  end
-  J = Matrix{numtype(first(m))}(undef, length(m), n)
+  J = Matrix{numtype(first(m))}(undef, length(m), numderivs(first(m), include_prms))
   jacobian!(J, m; include_prms=include_prms)
   return J
 end
@@ -385,7 +372,7 @@ in the TPSs and filling `result`.
 
 ### Input
 - `m`               -- Vector of TPSs to extract the Jacobian from, must be 1-based indexing
-- `include_prms`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
+- `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
 
 ### Output
@@ -393,16 +380,12 @@ in the TPSs and filling `result`.
 """
 function jacobiant!(result, m::AbstractArray{<:TPS}; include_prms=true, unsafe_inbounds=false)
   Base.require_one_based_indexing(result, m)
-  n = numvars(first(m))
-  if include_prms
-    n += numprms(first(m))
-  end
-  if !unsafe_inbounds && size(result) != (n, length(m))
+  unsafe_inbounds || size(result) == (numderivs(first(m), include_prms), length(m)) ||
     error("Incorrect size for result")
-  end
   for i=1:size(result, 2)
-    getv!(m[i], 1, size(result, 1), pointer(result, size(result, 1)*(i-1)+1))
+    lowgradient!(view(result, :, i), m[i])
   end
+  return
 end
 
 """
@@ -422,19 +405,14 @@ in the TPSs.
 - `Jt`             -- Transpose of the Jacobian of `m`
 """
 function jacobiant(m::AbstractArray{<:TPS}; include_prms=true)
-  Base.require_one_based_indexing(m)
-  n = numvars(first(m))
-  if include_prms
-    n += numprms(first(m))
-  end
-  result = Matrix{numtype(first(m))}(undef, n, length(m))
+  result = Matrix{numtype(first(m))}(undef, numderivs(first(m), include_prms), length(m))
   jacobiant!(result, m, include_prms=include_prms)
   return result
 end
 
 
 """
-    GTPSA.hessian!(result, t::TPS; include_prms=true, tmp_mono::Union{Nothing,Vector{UInt8}}=nothing, unsafe_fast=false, unsafe_inbounds=false)
+    GTPSA.hessian!(result, t::TPS; include_prms=true, unsafe_inbounds=false)
 
 Extracts the second-order partial derivatives (evaluated at 0) from the TPS 
 and fills the `result` matrix in-place. The partial derivatives wrt the parameters will 
@@ -444,105 +422,36 @@ in the TPS.
 
 ### Input
 - `t`               -- `TPS`/`ComplexTPS64` to extract the Hessian from
-- `include_prms`  -- (Optional) Extract partial derivatives wrt parameters. Default is true
-- `tmp_mono`        -- (Optional) `Vector{UInt8}` to store the monomial, when different orders of truncation are used
-- `unsafe_fast`     -- (Optional) Flag to specify that "fast" indexing should be used without checking. This will give incorrect results if any variable has a TO < 2. Default is `false`.
+- `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
 - `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
 
 ### Output
 - `result`         -- Matrix to fill with the Hessian of the TPS, must be 1-based indexing
 """
-function hessian!(result, t::TPS; include_prms=true, tmp_mono::Union{Nothing,Vector{UInt8}}=nothing, unsafe_fast=false, unsafe_inbounds=false)
+function hessian!(result, t::TPS; include_prms=true, unsafe_inbounds=false)
   Base.require_one_based_indexing(result)
+  n = numderivs(t, include_prms)
+  unsafe_inbounds || size(result) == (n, n) || error("Incorrect size for result")
+  fill!(result, 0)
   desc = unsafe_load(t.d)
-  n = desc.nv
-  if include_prms
-    n += desc.np
-  end
-
-  if !unsafe_inbounds && size(result) != (n, n)
-    error("Incorrect size for result")
-  end
-
-  nn = desc.nn
-
-  result .= 0.
-
-  # If all variables/variable+parameters have truncation order > 2, then 
-  # the indexing is known beforehand and we can do it faster
-  fast = true
-  if !unsafe_fast
-    i = 1
-    while fast && i <= n
-      if unsafe_load(desc.no, i) < 0x2
-        fast = false  # use "slow" indexing
-      end
-      i += 1
-    end
-  end
-  
-  if fast
-    idx = desc.nv+desc.np
-    endidx = floor(n*(n+1)/2)+nn
-    curdiag = 1
-    col = 1
-    v = Ref{numtype(t)}()
-    idx = cycle!(t, idx, 0, C_NULL, v)
-    while idx <= endidx && idx > 0
-      h_idx = idx-nn
-      while h_idx > curdiag
-        col += 1
-        curdiag += col
-      end
-      row = col-(curdiag-h_idx)
-      #println("row = ", row, ", col = ", col)
-      if row==col
-        result[row,col] = 2*v[]
-      else
-        result[row,col] = v[]
-        result[col,row] = v[]
-      end
-      idx = cycle!(t, idx, 0, C_NULL, v)
-    end
-  else
-    # If there are some variables/parameters with TO == 1, we have to do it "slow"
-    # because the indexing of TPSA index -> hessian index can be very complicated.
-    # I saw slow in quotes because it is likely still much faster than the calculation
-    # of the Hessian itself (this is just a getter)  
-    idx = desc.nv+desc.np # start at 2nd order
-    v = Ref{numtype(t)}()
-    if isnothing(tmp_mono)
-      mono = Vector{UInt8}(undef, nn)
+  desc.mo < 2 && return result
+  # The second-order monomials x_i*x_j are sorted by j, then by i <= j. The Descriptor may not 
+  # have all of them (e.g. parameter cross terms), so check if x_i*x_j is the next one
+  idx = Int(unsafe_load(desc.ord2idx, 3))
+  endidx = Int(unsafe_load(desc.ord2idx, 4))
+  @inbounds for j=1:size(result, 2), i=1:j
+    idx < endidx || break
+    mono = unsafe_load(desc.To, idx+1)
+    if i == j
+      unsafe_load(mono, i) == 2 || continue
+      result[i,i] = 2*geti(t, idx)  # The Taylor coefficient on the diagonal is 1/2!*d2f/dx2
     else
-      length(tmp_mono) == nn || error("length(tmp_mono) must be $nn, received $(length(tmp_mono))")
-      mono = tmp_mono
+      unsafe_load(mono, i) == 1 && unsafe_load(mono, j) == 1 || continue
+      v = geti(t, idx)
+      result[i,j] = v
+      result[j,i] = v
     end
-    idx = cycle!(t, idx, nn, mono, v)
-    while idx > 0 
-      if sum(mono) > 0x2
-        return result
-      end
-      i = findfirst(x->x==0x1, mono)
-      if isnothing(i)
-        i = findfirst(x->x==0x2, mono)
-        if isnothing(i)
-          return result
-        end
-        if i <= n
-          result[i,i] = 2*v[]   # Multiply by 2 because taylor coefficient on diagonal is 1/2!*d2f/dx2
-        end
-      else 
-        j = findlast(x->x==0x1, mono)
-        if isnothing(j)
-          return result
-        end
-        if i <= n && j <= n
-          result[i,j] = v[]
-          result[j,i] = v[]
-        end
-      end
-      idx = cycle!(t, idx, nn, mono, v)
-    end
+    idx += 1
   end
   return result
 end
@@ -563,14 +472,6 @@ the second-order monomial coefficients already in the TPS.
 - `H`              -- Hessian of the TPS
 """
 function hessian(t::TPS; include_prms=true)
-  desc = unsafe_load(t.d)
-  n = desc.nv
-  if include_prms
-    n += desc.np
-  end
-
-  H = zeros(numtype(t), n, n)
-
-  hessian!(H, t, include_prms=include_prms)
-  return H
+  n = numderivs(t, include_prms)
+  return hessian!(Matrix{numtype(t)}(undef, n, n), t; include_prms=include_prms)
 end

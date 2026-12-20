@@ -6069,6 +6069,40 @@ end
   @test t[40=>1, 3=>1] == -1
 end
 
+@testset "Dynamic: gradient, jacobian, hessian" begin
+  ds = (Descriptor(6, 2), Descriptor(3, 1), Descriptor(4, 3; np=2), Descriptor(4, 3; np=3, po=2),
+        Descriptor(4, 3; np=3, po=2, ko=2), Descriptor(4, 3; np=3, po=2, ko=2, no=[1,3,2,3,2,1,2]))
+  for d in ds, T in (TPS64, ComplexTPS64), include_prms in (true, false)
+    N = GTPSA.numtype(T)
+    m = [T(d) for i in 1:3]
+    for t in m, i in 0:numcoefs(t)-1
+      t[i] = randn(N)
+    end
+    n = Int(include_prms ? GTPSA.numnn(d) : GTPSA.numvars(d))
+    J = [scalar(deriv(t, i)) for t in m, i in 1:n]
+    @test GTPSA.gradient(m[1]; include_prms) == J[1,:]
+    @test GTPSA.jacobian(m; include_prms) == J
+    @test GTPSA.jacobiant(m; include_prms) == transpose(J)
+    g = zeros(N, 2n); GTPSA.gradient!(view(g, 1:2:2n), m[1]; include_prms)
+    @test g[1:2:2n] == J[1,:] && all(==(0), g[2:2:2n])
+    A = zeros(N, 3, n); GTPSA.jacobiant!(transpose(A), m; include_prms); @test A == J
+    A = zeros(N, 3, n); GTPSA.jacobian!(A, m; include_prms); @test A == J
+    g32 = zeros(Complex{Float32}, n); GTPSA.gradient!(g32, m[1]; include_prms)
+    @test g32 == Complex{Float32}.(J[1,:])
+    t = m[1]
+    H = zeros(N, n, n)
+    for i in 1:n, j in 1:n
+      o = zeros(UInt8, GTPSA.numnn(d)); o[i] += 1; o[j] += 1
+      GTPSA.mad_desc_isvalidm(d.desc, Cint(length(o)), o) && (H[i,j] = (i == j ? 2 : 1)*t[o])
+    end
+    @test GTPSA.hessian(t; include_prms) == H
+    H2 = ones(N, n, n)
+    @test GTPSA.hessian!(H2, t; include_prms) === H2 && H2 == H
+    @test_throws ErrorException GTPSA.hessian!(zeros(N, n+1, n+1), t; include_prms)
+    @test_throws ErrorException GTPSA.jacobiant!(zeros(N, 3, n+1), m; include_prms)
+  end
+end
+
 @testset "Dynamic: Comparisons as ForwardDiff" begin
   Dual = ForwardDiff.Dual
   d = Descriptor(2, 1)

@@ -91,6 +91,7 @@ To compare only the scalar parts, use `scalar(a) == scalar(b)`. Comparing `TPS`s
 - `one` of a matrix of `TPS`s is the identity matrix, and `inv` of a matrix of `TPS`s is the matrix inverse. On a vector of `TPS`s (a map), `one` and `inv` are unchanged.
 - `GTPSA.gradient`, `GTPSA.jacobian`, `GTPSA.jacobiant`, `GTPSA.hessian` (and their in-place versions) include the derivatives with respect to the parameters by default (`include_prms=true`; was `include_params=false`).
 - `TPS64(t, d)` and `setTPS!(t, t1, change=true)` also accept a `Descriptor` with another number of variables and parameters; terms that it does not have are dropped.
+- The options `tmp_mono` and `unsafe_fast` of `GTPSA.hessian!` are removed (it neither allocates nor needs them).
 - Errors of the C library (e.g. `inv` of a `TPS` with a zero scalar part, invalid arguments) throw a `GTPSA.GTPSAError` instead of exiting Julia. An error raised after the C library allocated its temporaries leaks them (a few `TPS`s of memory per error).
 - `GTPSA.show_eps` defaults to `1e-14`, as in MAD-NG (was `eps(Float64)`). The unused globals `GTPSA.show_sparse` and `GTPSA.show_header` are removed.
 - Julia v1.10 or later is required.
