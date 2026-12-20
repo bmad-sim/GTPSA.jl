@@ -30,7 +30,7 @@ The same applies to `ComplexTPS64`. The created type will be `TPS64{descriptor}`
 ## Parameters
 GTPSA allows one to explicitly distinguish between *variables* and *parameters*. Generally, a variable would be a dependent variable in a differential equation, and a parameter would be variations in something defining or influencing the system (for example, in a harmonic oscillator with restoring constant ``k``, a "parameter" in the context of `GTPSA.jl` would be ``\Delta k``).
 
-The variables part and the parameters part of a monomial are truncated separately: the variables part at the order `mo`, and the parameters part at the **parameter order** `po`. The whole monomial is truncated at the total order `to`, which is `mo+po` by default. Monomials with two or more parameters (cross terms) are truncated at `ko`, which is 1 by default. This is best shown with an example.
+The variables part and the parameters part of a monomial are truncated separately: the variables part at the order `vo`, and the parameters part at the **parameter order** `po`. The whole monomial is truncated at the total order `to`, which is `vo+po` by default. Monomials with two or more parameters (cross terms) are truncated at `ko`, which is 1 by default. This is best shown with an example.
 
 **Example: allowed monomials for GTPSA with one variable to order 2, two parameters, total order 2, and varying parameter orders:**
 
@@ -78,13 +78,13 @@ We can define these two GTPSA `Descriptor`s respectively with:
 
 ```@repl
 using GTPSA;  #hide
-d2 = Descriptor(2, 2; no=[1, 2]) # Variable truncation orders [1, 2] and mo=2
-d3 = Descriptor(2, 3; no=[1, 2]) # Variable truncation orders [1, 2] and mo=3
+d2 = Descriptor(2, 2; no=[1, 2]) # Variable truncation orders [1, 2] and vo=2
+d3 = Descriptor(2, 3; no=[1, 2]) # Variable truncation orders [1, 2] and vo=3
 ```
 
 Individual truncation orders for the parameters may be specified too, in `no` after those of the variables. The parameters part of a monomial is treated separately, truncated at the parameter order always.
 
-**Example: allowed monomials for a GTPSA with one variable to order 1, two parameters with individual truncation orders [1,1], and different parameter orders (the total order is the default `mo+po`):**
+**Example: allowed monomials for a GTPSA with one variable to order 1, two parameters with individual truncation orders [1,1], and different parameter orders (the total order is the default `vo+po`):**
 
 | Exponents | `po=1` | `po=2, ko=2` |
 | :-------: | :-----------: | :-----------: |

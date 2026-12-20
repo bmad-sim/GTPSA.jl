@@ -206,20 +206,20 @@ julia> f = Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2];
 
 julia> deriv(f, 1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=2, MO=5)
+Descriptor(NV=2, VO=5)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    0     0 0
  3.0000000000000000E+00    1     0 1
 
 julia> deriv(f, (1,1))
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=2, MO=5)
+Descriptor(NV=2, VO=5)
  COEFFICIENT             ORDER   EXPONENTS
  3.0000000000000000E+00    0     0 0
 
 julia> deriv(f, 2=>1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=2, MO=5)
+Descriptor(NV=2, VO=5)
  COEFFICIENT             ORDER   EXPONENTS
  2.0000000000000000E+00    0     0 0
  3.0000000000000000E+00    1     1 0
@@ -277,14 +277,14 @@ julia> Δx = first(vars(d));
 
 julia> cutord(sin(Δx), 5)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=1, MO=10)
+Descriptor(NV=1, VO=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     1
 -1.6666666666666666E-01    3     3
 
 julia> cutord(sin(Δx), -5)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=1, MO=10)
+Descriptor(NV=1, VO=10)
  COEFFICIENT             ORDER   EXPONENTS
 -1.9841269841269841E-04    7     7
  2.7557319223985893E-06    9     9

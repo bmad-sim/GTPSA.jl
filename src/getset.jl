@@ -209,7 +209,7 @@ julia> Δk = prms(d);
 
 julia> f = 2*Δx[1]^2*Δx[3] + 3*Δx[1]^2*Δx[2]*Δx[3]*Δx[4]^2*Δx[5]*Δk[1] + 6*Δx[3] + 5
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
+Descriptor(NV=5, VO=10, NP=2, PO=10, KO=1, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  5.0000000000000000E+00    0     0 0  0 0  0
  6.0000000000000000E+00    1     0 0  1 0  0
@@ -218,7 +218,7 @@ Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
 
 julia> par(f, 3)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
+Descriptor(NV=5, VO=10, NP=2, PO=10, KO=1, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  6.0000000000000000E+00    0     0 0  0 0  0
  2.0000000000000000E+00    2     2 0  0 0  0
@@ -226,26 +226,26 @@ Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
 
 julia> par(f, prms=1=>1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
+Descriptor(NV=5, VO=10, NP=2, PO=10, KO=1, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  3.0000000000000000E+00    7     2 1  1 2  1
 
 julia> par(f, (2,:,1))
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
+Descriptor(NV=5, VO=10, NP=2, PO=10, KO=1, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  2.0000000000000000E+00    0     0 0  0 0  0
  3.0000000000000000E+00    5     0 1  0 2  1  6^1
 
 julia> par(f, (2,0,1))
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
+Descriptor(NV=5, VO=10, NP=2, PO=10, KO=1, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  2.0000000000000000E+00    0     0 0  0 0  0
 
 julia> par(f, 1=>2, 3=>1)
 TPS64{GTPSA.Dynamic}:
-Descriptor(NV=5, MO=10, NP=2, PO=10, KO=1, TO=10)
+Descriptor(NV=5, VO=10, NP=2, PO=10, KO=1, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  2.0000000000000000E+00    0     0 0  0 0  0
  3.0000000000000000E+00    5     0 1  0 2  1  6^1

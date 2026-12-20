@@ -5828,6 +5828,8 @@ end
   d = Descriptor(2, 3; np=2, po=2)
   ds = unsafe_load(d.desc)
   @test (ds.vo, ds.po, ds.ko, ds.mo) == (3, 2, 1, 5)
+  @test (GTPSA.varsorder(d), GTPSA.prmsorder(d), GTPSA.totalorder(d)) == (3, 2, 5)
+  @test (GTPSA.varsorder(TPS64(d)), GTPSA.totalorder(TPS64{d}())) == (3, 5)
   @test GTPSA.numcoefs(TPS64(d)) == nmonos(3, 2, 1, 5, (3, 3, 2, 2))
   x = vars(d)
   k = prms(d)
@@ -5842,9 +5844,9 @@ end
   ds = unsafe_load(d.desc)
   @test (ds.vo, ds.po, ds.mo) == (2, 3, 5)
   @test GTPSA.numcoefs(TPS64(d)) == nmonos(2, 3, 1, 5, (1, 2, 3, 1))
-  @test sprint(show, d) == "Descriptor(NV=2, MO=2, NP=2, PO=3, KO=1, NO=[ 1 2  4^1])"
+  @test sprint(show, d) == "Descriptor(NV=2, VO=2, NP=2, PO=3, KO=1, NO=[ 1 2  4^1])"
   @test sprint(show, Descriptor(2, 3; np=2, po=2, ko=2, to=3)) ==
-        "Descriptor(NV=2, MO=3, NP=2, PO=2, TO=3)"
+        "Descriptor(NV=2, VO=3, NP=2, PO=2, TO=3)"
   @test_throws ErrorException Descriptor(2, 3; np=1, to=2)
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 2])
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 0, 1])
