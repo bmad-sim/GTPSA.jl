@@ -5902,6 +5902,31 @@ end
   @test t3 == 1 + vars(d1)[1]^3
 end
 
+@testset "Dynamic: Changing the Descriptor" begin
+  ds = (Descriptor(3, 4), Descriptor(3, 2), Descriptor(2, 4; np=1, po=2), Descriptor(5, 3), 
+        Descriptor(2, 5), Descriptor(1, 2; np=4, po=1), Descriptor(3, 4; no=[1,4,2]))
+  for T1 in (TPS64, ComplexTPS64), T in (TPS64, ComplexTPS64), d1 in ds, d in ds
+    T1 == ComplexTPS64 && T == TPS64 && continue
+    t1 = T1(d1)
+    for i in 0:numcoefs(t1)-1
+      i % 5 != 3 && (t1[i] = T1 == TPS64 ? randn() : randn(ComplexF64))
+    end
+    n1, n = GTPSA.numnn(d1), GTPSA.numnn(d)
+    r = T(d)
+    m = zeros(UInt8, n1)
+    for i in 0:numcoefs(t1)-1
+      GTPSA.mad_desc_mono!(d1.desc, Cint(i), Cint(n1), m, C_NULL)
+      all(==(0), m[n+1:end]) || continue
+      m1 = [m[1:min(n, n1)]; zeros(UInt8, max(n-n1, 0))]
+      GTPSA.mad_desc_isvalidm(d.desc, Cint(n), m1) && (r[m1] = t1[i])
+    end
+    t = T(5, d)
+    @test setTPS!(t, t1, change=true) === t && t == r
+    @test T(t1, d) == r && GTPSA.getdesc(T(t1, d)) == d
+    @test GTPSA.tpstype(GTPSA.numtype(T), d)(t1) == r
+  end
+end
+
 @testset "Dynamic: complex, hypot of numbers and aliased TPSs" begin
   d = Descriptor(2, 3)
   x = vars(d)

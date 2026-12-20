@@ -14,45 +14,42 @@ normTPS(t1::ComplexTPS) = mad_ctpsa_nrm(t1)
 """
     setTPS!(t::TPS, t1::Number; change::Bool=false) -> t
 
-General function for setting a TPS `t` equal to `t1`. If `change` is `true`,
-then `t` and `t1` can have different `Descriptor`s (with invalid monomials removed) so 
-long as the number of variables + number of parameters are equal.
+General function for setting a TPS `t` equal to `t1`. If `change` is `true`, then `t` and `t1` can 
+have different `Descriptor`s: the i-th variable/parameter of `t1` becomes the i-th of `t`, and 
+monomials that the `Descriptor` of `t` does not have are removed.
 """
 function setTPS!(t::TPS, t1::Number; change::Bool=false) 
-  # if just a regular number
-  if !(t1 isa TPS)
+  if !(t1 isa TPS) # just a regular number
     clear!(t)
     t[0] = t1
-    return t
-  end
-
-  olddesc = getdesc(t1)
-  newdesc = getdesc(t)
-
-  # if not changing descriptors
-  if olddesc == newdesc || !change 
+  elseif change && getdesc(t) != getdesc(t1)
+    convert_desc!(t, t1)
+  else
     copy!(t, t1)
-    return t
-  end
-
-  # else we have to get fancy
-  numnn(t) == numnn(t1) || error("Number of variables + parameters in GTPSAs do not agree!")
-  clear!(t)
-  nn = numnn(t)
-  coef = Ref{numtype(t1)}()
-  mono = Vector{Cuchar}(undef, nn)
-  idx = cycle!(t1, -1, nn, mono, coef)
-  while idx >= 0
-    # if valid monomial in new descriptor:
-    if convert(Bool, mad_desc_isvalidm(newdesc.desc, nn, mono))
-      setm!(t, nn, mono, 0, numtype(t)(coef[])) # set new tpsa
-    end
-    idx = cycle!(t1, idx, nn, mono, coef)
   end
   return t
 end
 
-
+# Copy to a TPS with another Descriptor
+function convert_desc!(t::TPS, t1::TPS)
+  clear!(t)
+  desc = getdesc(t).desc
+  nn1 = numnn(t1)
+  n = min(numnn(t), nn1)
+  mono = Vector{UInt8}(undef, nn1)
+  v = Ref{numtype(t1)}()
+  # Terms of t1 with higher orders than those of t are not needed (the terms are sorted by order)
+  endidx = unsafe_load(unsafe_load(t1.d).ord2idx, min(t.mo, t1.mo)+2)
+  idx1 = cycle!(t1, -1, nn1, mono, v)
+  while 0 <= idx1 < endidx
+    if all(j->mono[j] == 0, n+1:nn1)
+      idx = mad_desc_idxm(desc, n, mono)  # -1 if the Descriptor does not have the monomial
+      idx >= 0 && seti!(t, idx, 0, v[])
+    end
+    idx1 = cycle!(t1, idx1, nn1, mono, v)
+  end
+  return t
+end
 
 # --- Evaluate ---
 """
