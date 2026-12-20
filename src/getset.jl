@@ -81,12 +81,13 @@ end
 function setorders!(m, r, idx::Tuple{Union{Tuple,AbstractVector}})
   o = first(idx)
   o isa AbstractRange && indexerror()
-  length(o) <= length(r) ||
-    error("Received $(length(o)) orders for $(length(r)) variables and parameters")
+  rest = !isempty(o) && last(o) isa Colon  # (for all the following ones, which may be none)
+  n = length(o) - rest
+  n <= length(r) || error("Received $n orders for $(length(r)) variables and parameters")
   for (i, x) in enumerate(o)
-    setorder!(m, r[i], x)
+    i <= n && setorder!(m, r[i], x)
   end
-  !isempty(o) && last(o) isa Colon && replace!(view(m, r), UNSET=>ANY)
+  rest && replace!(view(m, r), UNSET=>ANY)
   return
 end
 # (an integer here is a variable/parameter to first order)

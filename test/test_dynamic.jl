@@ -6012,6 +6012,7 @@ end
         ((:,:,:,:,:), (t->t[:], t->t[(:,)], t->t[[:]], t->t[:, prms=:]), (t->par(t, :),)),
         ((2,1,0,1,:), (t->t[1=>2, 2=>1, prms=(1=>1, 2=>:)], t->t[(2,1,0), prms=[1=>1, 2=>:]]),
                       (t->par(t, (2,1,0), prms=1=>1),)),
+        ((2,1,0,1,0), (t->t[(2,1,0,1,0,:)], t->t[[2,1,0,1,0,:]]), (t->par(t, (2,1,0,1,0,:)),)),
         ((4,4,4,:,:), (t->t[(4,4,4,:)],), (t->par(t, (4,4,4)),)))  # (no such terms)
       for f in slices
         @test f(t) == reference(o, false)
@@ -6100,6 +6101,117 @@ end
     @test GTPSA.hessian!(H2, t; include_prms) === H2 && H2 == H
     @test_throws ErrorException GTPSA.hessian!(zeros(N, n+1, n+1), t; include_prms)
     @test_throws ErrorException GTPSA.jacobiant!(zeros(N, 3, n+1), m; include_prms)
+  end
+end
+
+@testset "Dynamic: Aliasing of outputs and inputs" begin
+  co(t::TPS) = [t[i] for i in 0:numcoefs(t)-1]
+  co(x) = map(co, x)
+  function rnd(T, d, s)
+    t = T(d)
+    for i in 1:numcoefs(t)-1
+      t[i] = GTPSA.numtype(T) == Float64 ? 0.3*(rand()-0.5) : 0.3*(rand()-0.5 + im*(rand()-0.5))
+    end
+    t[0] = s
+    return t
+  end
+  # f!(out..., in...): the same with out[i] === in[j] for all i, j in pairs (separate copies of in)
+  function check(f!, outs, ins, ps=[(i,j) for i in eachindex(outs) for j in eachindex(ins)])
+    ref = map(zero, outs)
+    f!(ref..., ins...)
+    for (i, j) in ps
+      (ins[j] isa TPS && typeof(ins[j]) == typeof(outs[i])) || continue
+      in2 = map(t->t isa TPS ? copy(t) : t, ins)
+      out2 = ntuple(k->k == i ? in2[j] : zero(outs[k]), length(outs))
+      f!(out2..., in2...)
+      isequal(co(out2), co(ref)) || return false
+    end
+    return true
+  end
+  for d in (Descriptor(3, 4), Descriptor(2, 1), Descriptor(2, 3; np=2, po=2)), T in (TPS64, ComplexTPS64)
+    N = GTPSA.numtype(T)
+    z = T(d)
+    for f in (:unit, :sqrt, :exp, :log, :sin, :cos, :tan, :cot, :sinh, :cosh, :tanh, :coth, :asin, 
+              :acos, :atan, :acot, :asinh, :acosh, :atanh, :acoth, :erf, :erfc, :erfcx, :erfi, :wf,
+              :sinc, :sincu, :sinhc, :sinhcu, :asinc, :asincu, :asinhc, :asinhcu, :csc, :csch, :acsc,
+              :acsch, :sec, :sech, :asec, :asech, :inv, :conj, :rect, :log10, :copy)
+      f! = getfield(GTPSA, Symbol(f, :!))
+      for s in (0.4, 0.0, 1.7, -0.7)  # (the functions differ in their domain and branches)
+        a = rnd(T, d, s)
+        try f!(zero(a), a) catch e; e isa GTPSA.GTPSAError ? continue : rethrow() end
+        @test check(f!, (z,), (a,))
+      end
+    end
+    a, b = rnd(T, d, 1.3), rnd(T, d, 0.8)
+    other = T == TPS64 ? b : rnd(TPS64, d, 0.8)
+    for (n, f!) in ((:add, GTPSA.add!), (:sub, GTPSA.sub!), (:mul, GTPSA.mul!), (:div, GTPSA.div!), (:pow, GTPSA.pow!))
+      for args in ((a, b), (a, a), (a, 2.5), (2.5, a), (a, 3), (a, -2), (a, 7), (a, other), (other, a), (a, rnd(T, d, 1.0)))
+        @test check(f!, (z,), args)
+      end
+      c = copy(a); f!(c, c, c); r = zero(a); f!(r, a, a)   # c === a === b
+      @test isequal(co(c), co(r))
+    end
+    for v in 1:2
+      @test check((t, x)->GTPSA.integ!(t, x, v), (z,), (a,))
+      @test check((t, x)->GTPSA.deriv!(t, x, v), (z,), (a,))
+    end
+    d == Descriptor(2, 1) || @test check((t, x)->GTPSA.deriv!(t, x, (1, 1)), (z,), (a,))
+    for o in -2:3
+      @test check((t, x)->GTPSA.cutord!(t, x, o), (z,), (a,))
+      o >= 0 && @test check((t, x)->GTPSA.getord!(t, x, o), (z,), (a,))
+    end
+    for s in (0.5, 0.0, -0.5), f in (:sincos, :sinhcosh, :sincosq, :sinhcoshq, :sincosmq, :sinhcoshmq)
+      @test check(getfield(GTPSA, Symbol(f, :!)), (z, z), (rnd(T, d, s),))
+    end
+    @test check(GTPSA.divc!, (z,), (a, b))
+    @test check((t, x, y)->GTPSA.poisbra!(x, y, t, 2), (z,), (a, b))
+    if T == TPS64
+      @test check(GTPSA.hypot!, (z,), (a, b)) && check(GTPSA.hypot!, (z,), (a, b, rnd(T, d, 0.3)))
+      for (s1, s2) in ((1.3, 0.8), (0.1, -1.3), (1.2, 0.01), (-1.2, 0.01))
+        @test check(GTPSA.atan!, (z,), (rnd(T, d, s1), rnd(T, d, s2)))
+      end
+      @test check(GTPSA.abs!, (z,), (-a,)) && check(GTPSA.angle!, (z,), (-a,))
+      @test check(GTPSA.real!, (z,), (a,)) && check(GTPSA.imag!, (z,), (a,))
+    else
+      @test check(GTPSA.polar!, (z,), (a,))
+    end
+  end
+  # Maps, with the result being an argument or sharing its TPSs. inv with parameters
+  for d in (Descriptor(2, 4), Descriptor(2, 4; np=1, po=2, ko=2)), T in (TPS64, ComplexTPS64)
+    nn = Int(GTPSA.numnn(d))
+    x = T.(vars(d)); k = T.(prms(d))
+    m1 = [x[1] + 0.3x[2] + sum(k; init=zero(x[1]))*x[1]^2 + x[2]^3, x[2] - 0.2x[1] + sum(k; init=zero(x[1]))*x[1] + x[1]^2, k...]
+    m2 = [x[1] - x[2]^2, x[2] + x[1]*x[2] + 0.1x[1], k...]
+    cps(m) = copy.(m)
+    ref = compose(m2, m1)
+    c = cps(m1); @test co(compose!(c, m2, c)) == co(ref)
+    c = cps(m2); @test co(compose!(c, c, m1)) == co(ref)
+    c = cps(m1); @test co(compose!(c, c, c)) == co(compose(m1, m1))
+    xs = GTPSA.numtype(T)[0.1, 0.2]
+    ref = translate!(zero(m1[1:2]), m1[1:2], xs)
+    c = cps(m1[1:2]); @test co(translate!(c, c, xs)) == co(ref)
+    r = compose(m1[1:2], [x[1] + 0.1, x[2] + 0.2, k...])
+    @test all(normTPS(ref[i] - r[i]) < 1e-12 for i in 1:2)
+    if nn == 2
+      y = copy(xs); @test evaluate!(y, m1, y) == evaluate!(zero(xs), m1, xs)
+    end
+    h = x[1]^2*x[2] + x[2]
+    ref = fgrad!(zero(h), m1[1:2], h)
+    c = copy(h); @test co(fgrad!(c, m1[1:2], c)) == co(ref)
+    F = cps(m1[1:2]); @test co(fgrad!(F[1], F, h)) == co(ref)
+    ref = zero(m1[1:2]); GTPSA.liebra!(2, m1[1:2], m2[1:2], ref)
+    for (i, a) in enumerate((m1, m2))
+      c = cps(a[1:2]); GTPSA.liebra!(2, i == 1 ? c : m1[1:2], i == 2 ? c : m2[1:2], c)
+      @test co(c) == co(ref)
+    end
+    # inverse: also with fewer rows than variables + parameters
+    mi = inv(m1)
+    for r in (compose(m1, mi), compose(mi, m1))
+      @test all(normTPS(r[i] - mono(d, i)) < 1e-12 for i in 1:nn)
+    end
+    c = cps(m1); @test co(inv!(c, c)) == co(mi)
+    c = [T(7, d) for i in 1:2]; @test co(inv!(c, m1)) == co(mi[1:2])
+    c = [T(7, d) for i in 1:nn]; @test co(inv!(c, m1)) == co(mi)
   end
 end
 

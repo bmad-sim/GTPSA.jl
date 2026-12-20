@@ -74,7 +74,6 @@ function evaluate!(
   ny == n || error("Incorrect output length, received length $ny but need $n")
   numnn(first(m)) == nx || error("Not enough input arguments")
   ismutable(y) || error("Output y must be mutable!")
-  !(y === x) || error("Cannot evaluate!(y, m, x) with y === x")
   T == Float64 ? mad_tpsa_eval!(Cint(n), m, Cint(nx), x, y) : mad_ctpsa_eval!(Cint(n), m, Cint(nx), x, y)
   return y
 end
@@ -123,7 +122,6 @@ Calculates `F⋅∇h` and sets `g` equal to the result.
 function fgrad!(g::TPS, F::AbstractArray{<:TPS}, h::TPS) 
   nn = numnn(h)
   length(F) <= nn || error("Incorrect length of F; received $(length(F)), should be <= $nn")
-  !(g === h) || error("Cannot fgrad!(g, F, h) with g === h")
   numtype(h) == Float64 ? mad_tpsa_fgrad!(Cint(length(F)), F, h, g) : mad_ctpsa_fgrad!(Cint(length(F)), F, h, g)
   return g
 end
@@ -349,7 +347,6 @@ function compose!(
   # Checks:
   n == n2 || error("Incorrect output length, received length $n but need $n2")
   numnn(first(m2)) == n1 || error("Not enough input arguments")
-  !(m === m1) || error("Cannot compose!(m, m2, m1) with m === m1")
   if numtype(first(m)) == Float64
     mad_tpsa_compose!(Cint(-n), m2, Cint(n1), m1, m)
   else
@@ -414,8 +411,7 @@ function translate!(
 
   # Checks:
   n == n1 || error("Incorrect output length, received length $n but need $n1")
-  numnn(first(m1)) == nx || error("Not enough input arguments")
-  !(m === m1) || error("Cannot translate!(m, m1, x) with m === m1")
+  numvars(first(m1)) == nx || error("Length of `x` must be equal to the number of variables")
   if T == Float64
     mad_tpsa_translate!(Cint(n1), m1, Cint(nx), x, m)
   else
@@ -462,18 +458,23 @@ Also see `GTPSA.inv`, which only acts on `AbstractVector{<:TPS}` types.
 - `m1::AbstractArray{<:TPS}`
 """
 function inv!(m::AbstractArray{<:TPS}, m1::AbstractArray{<:TPS})
-  !(m === m1) || error("Aliasing `m === m1` not allowed for `inv!`")
   n = length(m)
   n1 = length(m1)
   nn = numnn(first(m1))
   nv = numvars(first(m1))
   n1 == nn || error("Length of `m1` must equal the number of variables + parameters in the GTPSA to invert")
   n  >= nv || error("Length of result `m` must be at least equal to the number of variables in the GTPSA to invert")
+
+  # The C function needs the parameters in the result (the same as those of m1)
+  mc = n < nn ? vcat(view(m, 1:nv), view(m1, nv+1:nn)) : m
+  for i=nv+1:min(n,nn)
+    copy!(m[i], m1[i])
+  end
   
   if numtype(first(m1)) == Float64
-    mad_tpsa_minv!(Cint(nn), m1, Cint(nv), m)
+    mad_tpsa_minv!(Cint(nn), m1, Cint(nv), mc)
   else
-    mad_ctpsa_minv!(Cint(nn), m1, Cint(nv), m)
+    mad_ctpsa_minv!(Cint(nn), m1, Cint(nv), mc)
   end
 
   return m
