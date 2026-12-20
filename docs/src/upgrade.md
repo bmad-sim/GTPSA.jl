@@ -4,7 +4,7 @@ GTPSA.jl v2 uses the GTPSA C library of MAD-NG of December 2026 (`GTPSA_jll` v2)
 
 ## Descriptor
 
-In v1, `mo` was the truncation order of the whole monomial, and the parameters part was truncated at `po`. In v2, as in MAD-NG, the variables part is truncated at `vo` (the second argument, called `mo` in MAD-NG), and the whole monomial at `to`, which is `vo+po` by default. `GTPSA.varsorder`, `GTPSA.prmsorder` and `GTPSA.totalorder` return them. In the table, `mo` is the argument of v1. Monomials with two or more parameters are truncated at `ko`, which is 1 by default: there are no cross terms between parameters unless `ko` is set. See [`Descriptor`](@ref descriptor).
+In v1, `mo` was the truncation order of the whole monomial, and the parameters part was truncated at `po`. In v2, as in MAD-NG, the variables part is truncated at `vo` (the second argument, called `mo` in MAD-NG), and the whole monomial at `to`, which is `vo+po` by default. `GTPSA.varsord`, `GTPSA.prmsord` and `GTPSA.totalord` return them. In the table, `mo` is the argument of v1. Monomials with two or more parameters are truncated at `ko`, which is 1 by default: there are no cross terms between parameters unless `ko` is set. See [`Descriptor`](@ref descriptor).
 
 | v1                                      | v2                                                                   |
 | :--------------------                   | :--------------------                                                |

@@ -20,28 +20,28 @@ numnn(d::Descriptor) = unsafe_load(d.desc).nn
 getdesc(n::Nothing) = GTPSA.desc_current
 
 """
-    varsorder(d::Descriptor)
-    varsorder(t::TPS)
+    varsord(d::Descriptor)
+    varsord(t::TPS)
 
 Returns the truncation order of the variables part of a monomial (`vo` of `Descriptor`).
 """
-varsorder(d) = Int(unsafe_load(getdesc(d).desc).vo)
+varsord(d) = Int(unsafe_load(getdesc(d).desc).vo)
 
 """
-    prmsorder(d::Descriptor)
-    prmsorder(t::TPS)
+    prmsord(d::Descriptor)
+    prmsord(t::TPS)
 
 Returns the truncation order of the parameters part of a monomial (`po` of `Descriptor`).
 """
-prmsorder(d) = Int(unsafe_load(getdesc(d).desc).po)
+prmsord(d) = Int(unsafe_load(getdesc(d).desc).po)
 
 """
-    totalorder(d::Descriptor)
-    totalorder(t::TPS)
+    totalord(d::Descriptor)
+    totalord(t::TPS)
 
 Returns the truncation order of the monomials (`to` of `Descriptor`): the highest total order.
 """
-totalorder(d) = Int(unsafe_load(getdesc(d).desc).mo) # (the C field mo is the total order)
+totalord(d) = Int(unsafe_load(getdesc(d).desc).mo) # (the C field mo is the total order)
 
 numvars(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).nv
 numprms(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).np

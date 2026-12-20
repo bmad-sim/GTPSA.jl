@@ -17,7 +17,7 @@ GTPSA.desc_current = d # Used in dynamic Descriptor resolution
 
 `no` gives an individual truncation order to each of the `nv` variables and `np` parameters. `vo` is raised to the largest order of the variables in `no`, and `po` to the largest order of the parameters.
 
-`GTPSA.varsorder(d)`, `GTPSA.prmsorder(d)` and `GTPSA.totalorder(d)` return `vo`, `po` and `to` of a `Descriptor` or of a `TPS`.
+`GTPSA.varsord(d)`, `GTPSA.prmsord(d)` and `GTPSA.totalord(d)` return `vo`, `po` and `to` of a `Descriptor` or of a `TPS`.
 
 -----
 
