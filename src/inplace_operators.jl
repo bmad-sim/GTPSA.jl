@@ -171,24 +171,25 @@ polar!(t::ComplexTPS, t1::RealTPS) = (copy!(t,t1); polar!(t, t) )
 """
     complex!(t::ComplexTPS64; tre=nothing, tim=nothing) 
 
-Sets `t` to so that `real(t)=tre` and `imag(t)=tim` in place.
+Sets `t` to so that `real(t)=tre` and `imag(t)=tim` in place (zero if `nothing`).
 """
 complex!(t::ComplexTPS; tre=nothing, tim=nothing) = low_cplx!(t, tre, tim)
 
 # TPS:
 function low_cplx!(t::ComplexTPS, tre::Union{RealTPS,Nothing}, tim::Union{RealTPS,Nothing})
+  isnothing(tre) && isnothing(tim) && return clear!(t)
   return mad_ctpsa_cplx!(!isnothing(tre) ? tre : C_NULL, !isnothing(tim) ? tim : C_NULL, t)
 end
 
 # TPS, Number:
 function low_cplx!(t::ComplexTPS, tre::Union{RealTPS,Nothing}, tim::Real)
-  mad_ctpsa_cplx!(!isnothing(tre) ? tre : C_NULL, C_NULL, t)
+  isnothing(tre) ? clear!(t) : mad_ctpsa_cplx!(tre, C_NULL, t)
   seti!(t, 0, 1, complex(0,tim))
 end
 
 # Number, TPS:
 function low_cplx!(t::ComplexTPS, tre::Real, tim::Union{RealTPS,Nothing})
-  mad_ctpsa_cplx!(C_NULL, !isnothing(tim) ? tim : t)
+  isnothing(tim) ? clear!(t) : mad_ctpsa_cplx!(C_NULL, tim, t)
   seti!(t, 0, 1, tre)
 end
 
@@ -203,11 +204,12 @@ hypot!(r::RealTPS, a::RealTPS, b::RealTPS) = mad_tpsa_hypot!(a, b, r)
 hypot!(r::RealTPS, a::RealTPS, b::RealTPS, c::RealTPS) = mad_tpsa_hypot3!(a, b, c, r)
 
 function hypot!(d::TPSType, a...)
-  clear!(d)
+  t = any(n -> n === d, a) ? zero(d) : d  # d may be one of the arguments
+  clear!(t)
   for n in a
-    add!(d, d, abs(n)^2)
+    add!(t, t, abs(n)^2)
   end
-  sqrt!(d,d)
+  sqrt!(d,t)
 end
 
 # --- extras ---

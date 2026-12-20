@@ -5875,17 +5875,63 @@ end
   # vars, prms, mono
   d = Descriptor(2, 2; np=1, po=1)
   @test typeof(vars(d)) == Vector{TPS64{GTPSA.Dynamic}}
-  @test typeof(vars(ComplexTPS64, d)) == Vector{ComplexTPS64{GTPSA.Dynamic}}
   @test typeof(vars(Val(d))) == Vector{TPS64{d}}
-  @test typeof(prms(ComplexTPS64, Val(d))) == Vector{ComplexTPS64{d}}
+  @test typeof(prms(Val(d))) == Vector{TPS64{d}}
+  @test typeof(complex.(vars(Val(d)))) == Vector{ComplexTPS64{d}}
+  @test vars() == vars(d) && prms() == prms(d)  # GTPSA.desc_current
   @test vars(d)[2][[0,1]] == 1 && length(vars(d)) == 2
   @test prms(d)[1][[0,0,1]] == 1 && length(prms(d)) == 1
-  @test mono([1,1], d) == vars(d)[1]*vars(d)[2]
-  @test mono(TPS64{d}, param=1) == prms(Val(d))[1]
-  @test mono(ComplexTPS64, [1=>1], d, params=[1=>1]) == vars(d)[1]*prms(d)[1]
-  @test mono(d, param=1) == prms(d)[1]
+  @test mono(d, [1,1]) == vars(d)[1]*vars(d)[2]
+  @test mono(Val(d), 2) == vars(Val(d))[2] && mono(Val(d), 2) isa TPS64{d}
+  @test mono(Val(d), param=1) == prms(Val(d))[1]
+  @test mono(d, [1=>1], params=[1=>1]) == vars(d)[1]*prms(d)[1]
+  @test mono(d, param=1) == prms(d)[1] && mono(d, param=1) isa TPS64{GTPSA.Dynamic}
+  @test mono(2) == mono(d, 2) && mono(param=1) == mono(d, param=1)  # GTPSA.desc_current
+  @test GTPSA.getdesc(mono(d1, 1)) == d1 && GTPSA.getdesc(vars(d1)[1]) == d1
+  for f in (vars, prms, x->mono(x, 1))
+    @test_throws "Expected a `Descriptor`" f(Val(3))
+  end
+  @test mono(d) == 0 && mono(d) isa TPS64{GTPSA.Dynamic} && mono(Val(d)) == 0 && mono() == 0
+  static(::Val{D}) where {D} = (vars(Val(D)), prms(Val(D)), mono(Val(D), 1), mono(Val(D), param=1))
+  @test (@inferred static(Val(d))) isa Tuple{Vector{TPS64{d}},Vector{TPS64{d}},TPS64{d},TPS64{d}}
   # deriv without index is wrt the first variable
   @test deriv(x[1]*x[2]) == x[2]
+  # changing the Descriptor of a non-zero TPS in place
+  t3 = 5 + vars(d1)[2]
+  setTPS!(t3, 1 + vars(d2)[1]^3, change=true)
+  @test t3 == 1 + vars(d1)[1]^3
+end
+
+@testset "Dynamic: complex, hypot of numbers and aliased TPSs" begin
+  d = Descriptor(2, 3)
+  x = vars(d)
+  t = 2 + x[1] + x[1]*x[2]
+  u = 3 - x[2] + x[1]^2
+  for a in (1.5, 2, t), b in (2.5, 3, u)
+    a isa TPS || b isa TPS || continue
+    @test complex(a, b) == a + im*b
+    @test @FastGTPSA(complex(a, b)) == a + im*b
+  end
+  c = ComplexTPS64(d)
+  for (kw, r) in (((tre=1.5,), 1.5), ((tim=2.5,), 2.5im), ((tre=t,), t), ((tim=u,), im*u), ((;), 0))
+    copy!(c, t + im*u)
+    GTPSA.complex!(c; kw...)
+    @test c == r
+  end
+  # the output may be one of the arguments
+  for args in ((t, u), (t, u, t), (t, u, 2.0), (t, 2.0), (complex(t, u), complex(u)), 
+               (complex(t), complex(u, t), 2im))
+    h = zero(args[1])
+    GTPSA.hypot!(h, args...)
+    @test h ≈ sqrt(sum(a->abs(a)^2, args))
+    @test normTPS(h - sqrt(sum(a->abs(a)^2, args))) < 1e-13
+    for i in 1:2
+      args[i] isa TPS || continue
+      t1 = copy(args[i])
+      GTPSA.hypot!(t1, ntuple(j->j == i ? t1 : args[j], length(args))...)
+      @test t1 == h
+    end
+  end
 end
 
 @testset "Dynamic: Comparisons as ForwardDiff" begin

@@ -37,17 +37,18 @@ The v2 calls in the right column give exactly the same monomials as the v1 calls
 
 ## Variables, parameters and monomials
 
-`params` is renamed to `prms` (MAD-NG's abbreviation), because `params` is exported by other packages (`BenchmarkTools.jl`, `Distributions.jl`, `Flux.jl`). The macros `@vars` and `@params` are replaced by functions. See [`vars`, `prms`](@ref varsparams).
+`params` is renamed to `prms` (MAD-NG's abbreviation), because `params` is exported by other packages (`BenchmarkTools.jl`, `Distributions.jl`, `Flux.jl`). The macros `@vars` and `@params` are replaced by functions. `vars`, `prms` and `mono` take the `Descriptor` first (`d` for dynamic, `Val(d)` for static resolution) and return `TPS64`s. See [`vars`, `prms`](@ref varsparams).
 
 | v1                                      | v2                                                                   |
 | :--------------------                   | :--------------------                                                |
 | `vars(d)`, `params(d)`                  | `vars(d)`, `prms(d)`                                                 |
-| `complexvars(d)`, `complexparams(d)`    | `vars(ComplexTPS64, d)`, `prms(ComplexTPS64, d)`                     |
+| `complexvars(d)`, `complexparams(d)`    | `complex.(vars(d))`, `complex.(prms(d))`                             |
 | `@vars(d)`, `@params(d)`                | `vars(Val(d))`, `prms(Val(d))`                                       |
-| `@vars(d, complex=true)`                | `vars(ComplexTPS64, Val(d))`                                         |
+| `@vars(d, complex=true)`                | `complex.(vars(Val(d)))`                                             |
 | `@vars(d, dynamic=true)`                | `vars(d)`                                                            |
-| `mono(i, use=d)`                        | `mono(i, d)`                                                         |
-| `complexmono(i)`                        | `mono(ComplexTPS64, i)`                                              |
+| `mono(i, use=d)`                        | `mono(d, i)`                                                         |
+| `mono(TPS64{d}, i)`                     | `mono(Val(d), i)`                                                    |
+| `complexmono(i)`, `mono(ComplexTPS64, i)` | `complex(mono(i))`                                                   |
 
 ## Comparisons
 

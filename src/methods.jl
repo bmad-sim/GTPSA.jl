@@ -37,6 +37,7 @@ function setTPS!(t::TPS, t1::Number; change::Bool=false)
 
   # else we have to get fancy
   numnn(t) == numnn(t1) || error("Number of variables + parameters in GTPSAs do not agree!")
+  clear!(t)
   nn = numnn(t)
   coef = Ref{numtype(t1)}()
   mono = Vector{Cuchar}(undef, nn)
