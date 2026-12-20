@@ -150,10 +150,8 @@ end
 
 Integrates `t1` wrt the variable `var` and sets `t` equal to the result. 
 """
-function integ!(t::TPS, t1::TPS, var=1)
-  numtype(t) == Float64 ? mad_tpsa_integ!(t1, t, Cint(var)) : mad_ctpsa_integ!(t1, t, Cint(var))
-  return t
-end
+integ!(t::TPS64, t1::TPS64, var=1) = (mad_tpsa_integ!(t1, t, Cint(var)); return t)
+integ!(t::ComplexTPS64, t1::ComplexTPS64, var=1) = (mad_ctpsa_integ!(t1, t, Cint(var)); return t)
 const ∫! = integ!
 
 """
@@ -241,14 +239,10 @@ const ∂ = deriv
 Extracts one homogenous polynomial from `t1` of the given order and 
 sets `t` to the result in-place.
 """
-function getord!(t::TPS,    t1::TPS,    order::Integer)
-  if numtype(t) == Float64
-    mad_tpsa_getord!(t1, t, UInt8(order))
-  else
-    mad_ctpsa_getord!(t1, t, UInt8(order))
-  end
-  return t
-end
+getord!(t::TPS64, t1::TPS64, order::Integer) =
+  (mad_tpsa_getord!(t1, t, UInt8(order)); return t)
+getord!(t::ComplexTPS64, t1::ComplexTPS64, order::Integer) =
+  (mad_ctpsa_getord!(t1, t, UInt8(order)); return t)
 
 """
     getord(t1::TPS, order::Integer)
@@ -266,14 +260,9 @@ Cuts out the monomials in `t1` at the given order and above. Or, if `order`
 is negative, will cut monomials with orders at and below `abs(order)`. `t` 
 is set to the result. See the documentation for `cutord` for examples.
 """
-function cutord!(t::TPS,    t1::TPS,    order::Integer)
-  if numtype(t) == Float64
-    mad_tpsa_cutord!(t1, t, Cint(order))
-  else
-    mad_ctpsa_cutord!(t1, t, Cint(order))
-  end
-  return t
-end
+cutord!(t::TPS64, t1::TPS64, order::Integer) = (mad_tpsa_cutord!(t1, t, Cint(order)); return t)
+cutord!(t::ComplexTPS64, t1::ComplexTPS64, order::Integer) =
+  (mad_ctpsa_cutord!(t1, t, Cint(order)); return t)
 
 
 """
@@ -286,20 +275,21 @@ is negative, will cut monomials with orders at and below `abs(order)`.
 ```julia-repl
 julia> d = Descriptor(1, 10);
 
-julia> Δx = first(vars(Val(d)));
+julia> Δx = first(vars(d));
 
 julia> cutord(sin(Δx), 5)
-TPS64{Descriptor(NV=1, MO=10)}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      1      1
- -1.6666666666666666e-01      3      3
-
+TPS64{GTPSA.Dynamic}:
+Descriptor(NV=1, MO=10)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    1     1
+-1.6666666666666666E-01    3     3
 
 julia> cutord(sin(Δx), -5)
-TPS64{Descriptor(NV=1, MO=10)}:
- Coefficient                Order   Exponent
- -1.9841269841269841e-04      7      7
-  2.7557319223985893e-06      9      9
+TPS64{GTPSA.Dynamic}:
+Descriptor(NV=1, MO=10)
+ COEFFICIENT             ORDER   EXPONENTS
+-1.9841269841269841E-04    7     7
+ 2.7557319223985893E-06    9     9
 ```
 """
 cutord(t1::TPS, order::Integer) = (t = zero(t1); cutord!(t, t1, order); return t)
@@ -310,14 +300,8 @@ cutord(t1::TPS, order::Integer) = (t = zero(t1); cutord!(t, t1, order); return t
 
 Clears all monomial coefficients in `t` at order `order`.
 """
-function clearord!(t::TPS, ord::Integer) 
-  if numtype(t) == Float64 
-    mad_tpsa_clrord!(t, UInt8(ord))
-  else
-    mad_ctpsa_clrord!(t, UInt8(ord))
-  end
-  return t
-end
+clearord!(t::TPS64, order::Integer)        = (mad_tpsa_clrord!(t, UInt8(order)); return t)
+clearord!(t::ComplexTPS64, order::Integer) = (mad_ctpsa_clrord!(t, UInt8(order)); return t)
 
 """
     clearord(t1::TPS, order::Integer)
