@@ -156,8 +156,8 @@ When constructing `TPS`s in this manner, it is important to pass the `Descriptor
 Individual monomial coefficients in a `TPS` `t` can be get/set with three methods of indexing:
 
 1. **By Monomial Index:** `t[idx::Integer]`. Indexes the `TPS` with all monomials sorted by order. For example, for a `TPS` with two variables ``Δx_1`` and ``Δx_2``, the ``Δx_1`` monomial is indexed with `t[1]` and the ``Δx_1^2`` monomial is indexed with `t[3]`. The zeroth order part, or the *scalar* part of the TPS, can be indexed with `t[0]`.
-2. **By Order:** `t[[<Δx_1 order>, ..., <Δx_NV order>]]`. For example, for a `TPS` with three variables ``Δx_1``, ``Δx_2``, and ``Δx_3``, the ``Δx_1^3Δx_2^1`` monomial coefficient is accessed with `t[[3,1,0]]` or equivalently `t[[3,1]]`, as leaving out trailing zeros for unincluded variables is allowed. A tuple is also allowed instead of a vector for the list of orders.
-3. **By Sparse Monomial:** `t[[<ix_var> => <order>, ...]]`. This method of indexing is convenient when a `TPS` contains many variables and parameters. For example, for a `TPS` with variables ``Δx_1,Δx_2,...Δx_{100}``, the ``Δx_{1}^3Δx_{99}^1`` monomial coefficient is accessed with `t[[1=>3, 99=>1]]`. A tuple is also allowed instead of a vector for the list of pairs.
+2. **By Order:** `t[(<Δx_1 order>, ..., <Δx_NV order>)]`. For example, for a `TPS` with three variables ``Δx_1``, ``Δx_2``, and ``Δx_3``, the ``Δx_1^3Δx_2^1`` monomial coefficient is accessed with `t[(3,1,0)]` or equivalently `t[(3,1)]`, as leaving out trailing zeros for unincluded variables is allowed. A vector is also allowed instead of a tuple for the list of orders.
+3. **By Pairs:** `t[<ix_var> => <order>, ...]`. This method of indexing is convenient when a `TPS` contains many variables and parameters. For example, for a `TPS` with variables ``Δx_1,Δx_2,...Δx_{100}``, the ``Δx_{1}^3Δx_{99}^1`` monomial coefficient is accessed with `t[1=>3, 99=>1]`.
 
 These three methods of indexing are best shown with an example:
 
@@ -189,25 +189,25 @@ using GTPSA; #hide
 d = Descriptor(3, 10);
 t = TPS64();
 
-t[[0]] = 1;
-t[[1]] = 2;
-t[[0,1]] = 3;
-t[(0,0,1)] = 4;  # Tuples also allowed
-t[(2,1,3)] = 5;
+t[(0,)] = 1;
+t[(1,)] = 2;
+t[(0,1)] = 3;
+t[(0,0,1)] = 4;
+t[[2,1,3]] = 5;  # Vectors also allowed
 
 t
 ```
 
 ```@example 
 using GTPSA;  #hide
-# Example of indexing by sparse monomial -----------
+# Example of indexing by pairs -----------
 d = Descriptor(3, 10);
 t = TPS64();
 
-t[[1=>1]] = 2;
-t[[2=>1]] = 3;
-t[[3=>1]] = 4;
-t[(1=>2,2=>1,3=>3)] = 5;  # Tuples also allowed
+t[1=>1] = 2;
+t[2=>1] = 3;
+t[3=>1] = 4;
+t[1=>2, 2=>1, 3=>3] = 5;
 
 t
 ```
@@ -245,20 +245,19 @@ d = Descriptor(5, 10);
 Δx = vars(d);
 
 f = 2*Δx[1]^2*Δx[3] + 3*Δx[1]^2*Δx[2]*Δx[3]*Δx[4]^2*Δx[5] + 6*Δx[3] + 5;
-g = f[[2,:,1]];
-h = f[[2,:,1,:]];
+g = f[(2,:,1)];
+h = f[(2,:,1,:)];
 
 print(f)
 print(g)
 print(h)
 ```
 
-A `TPS` can also be sliced with indexing by sparse monomial. In this case, if a colon is included anywhere in the sparse monomial index, then all orders of all variables not explicity specified will be included:
+A `TPS` can also be sliced with indexing by pairs. In this case, a colon in place of an order includes all orders of that variable, and if a colon is included anywhere among the pairs, then all orders of all variables not explicity specified will be included:
 
 ```@example slice
- # Colon position does not matter in sparse-monomial indexing
-g = f[[1=>2, :, 3=>1, 4=>0, 5=>0]];
-h = f[[1=>2, 3=>1, :]];
+g = f[1=>2, 2=>:, 3=>1];
+h = f[1=>2, 3=>1, :];  # (the position of the colon does not matter)
 
 print(g)
 print(h)

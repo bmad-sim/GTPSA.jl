@@ -2,17 +2,17 @@
 *Extracts specific partial derivatives from a TPS*
 ## Syntax
 ```
-grad = GTPSA.gradient(f [, include_params=bool])
-GTPSA.gradient!(grad, f [, include_params=bool])
+grad = GTPSA.gradient(f [, include_prms=bool])
+GTPSA.gradient!(grad, f [, include_prms=bool])
 
-J = GTPSA.jacobian(F [, include_params=bool])
-GTPSA.jacobian!(J, F [, include_params=bool])
+J = GTPSA.jacobian(F [, include_prms=bool])
+GTPSA.jacobian!(J, F [, include_prms=bool])
 
-Jt = GTPSA.jacobiant(F [, include_params=bool])
-jacobiant!(Jt, F [, include_params=bool])
+Jt = GTPSA.jacobiant(F [, include_prms=bool])
+jacobiant!(Jt, F [, include_prms=bool])
 
-H = GTPSA.hessian(f [, include_params=bool])
-GTPSA.hessian!(H, f [, include_params=bool])
+H = GTPSA.hessian(f [, include_prms=bool])
+GTPSA.hessian!(H, f [, include_prms=bool])
 ```
 
 ## Description
@@ -42,7 +42,7 @@ GTPSA.hessian!(H, f [, include_params=bool])
 ------
 #### Optional Argument
 
-`include_params` can be set to `false` (default is `true`) to exclude the partial derivatives with respect to the parameters in any of the extraction functions above.
+`include_prms` can be set to `false` (default is `true`) to exclude the partial derivatives with respect to the parameters in any of the extraction functions above.
 
 ## Examples
 

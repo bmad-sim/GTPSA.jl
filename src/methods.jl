@@ -172,119 +172,67 @@ const ∫ = integ
 # Low-level equivalent calls for TPS and ComplexTPS64:
 mad_deriv!( t1::TPS64,    t::TPS64,    var) = mad_tpsa_deriv!(t1, t, Cint(var))
 mad_deriv!( t1::ComplexTPS64, t::ComplexTPS64, var) = mad_ctpsa_deriv!(t1, t, Cint(var))
-mad_derivm!(t1::TPS64,    t::TPS64,    n, ords) = mad_tpsa_derivm!(t1, t, Cint(n), convert(Vector{UInt8},ords))
-mad_derivm!(t1::ComplexTPS64, t::ComplexTPS64, n, ords) = mad_ctpsa_derivm!(t1, t, Cint(n), convert(Vector{UInt8}, ords))
+mad_derivm!(t1::TPS64,    t::TPS64,    n, ords) = mad_tpsa_derivm!(t1, t, Cint(n), ords)
+mad_derivm!(t1::ComplexTPS64, t::ComplexTPS64, n, ords) = mad_ctpsa_derivm!(t1, t, Cint(n), ords)
 
 """
-    deriv!(t::TPS, t1::TPS, monomialindex) -> t 
-    ∂!(t::TPS, t1::TPS, monomialindex) -> t
+    deriv!(t::TPS, t1::TPS, monomialindex...; prms=()) -> t 
+    ∂!(t::TPS, t1::TPS, monomialindex...; prms=()) -> t
 
-Differentiates `t1` wrt the variable/parameter specified by the variable/parameter index, or 
-alternatively any monomial specified by indexing-by-order OR indexing-by-sparse monomial, and 
-sets `t` equal to the result in-place. See the `deriv` documentation for examples.
+Sets `t` to the derivative `deriv(t1, monomialindex...; prms=prms)` in-place.
 """
-function deriv!(t::TPS, t1::TPS, v::Union{TPSIndexType, Nothing}=nothing; param::Union{Integer,Nothing}=nothing, params::Union{SMIndexType, Nothing}=nothing)
-  low_deriv!(t, t1, v, param, params)
-  return t
+deriv!(t::TPS, t1::TPS, idx::Vararg{Any,N}; prms=()) where {N} =
+  (low_deriv!(t, t1, idx, prmpairs(prms)); return t)
+
+low_deriv!(t::TPS, t1::TPS, ::Tuple{}, ::Tuple{}) = mad_deriv!(t1, t, 1)
+low_deriv!(t::TPS, t1::TPS, idx::Tuple{Integer}, ::Tuple{}) = mad_deriv!(t1, t, idx[1])
+function low_deriv!(t::TPS, t1::TPS, idx, prms)
+  (hascolon(idx) || hascolon(prms)) && error("`deriv` needs the order of each variable and parameter")
+  # (the C function needs orders, not pairs)
+  ords = idx isa Tuple{Pair,Vararg} || idx === () ? slicemono(t1, idx, prms, 0x0) : monomial(t1, idx, prms)
+  mad_derivm!(t1, t, length(ords), ords)
 end
-
-# Variable/parameter:
-low_deriv!(t::TPS, t1::TPS, v::Integer, param::Nothing, params::Nothing) = mad_deriv!(t1, t, v)
-low_deriv!(t::TPS, t1::TPS, v::Nothing, param::Integer, params::Nothing) = mad_deriv!(t1, t, param+numvars(t))
-
-# Default to first variable if nothing passed:
-low_deriv!(t::TPS, t1::TPS, v::Nothing, param::Nothing, params::Nothing) = low_deriv!(t, t1, 1, nothing, nothing)
-
-# Monomial by order:
-low_deriv!(t::TPS, t1::TPS, v::MIndexType, param::Nothing, params::Nothing) = mad_derivm!(t1, t, length(v), v)
-
-# Monomial by sparse monomial:
-function low_deriv!(t::TPS, t1::TPS, v::SMIndexType, param::Nothing, params::SMIndexType)
-  # Need to create array of orders with length nv + np
-  ords, n = pairs_to_m(t1,v,params=params)
-  mad_derivm!(t1, t, n, ords)
-end
-
-function low_deriv!(t::TPS, t1::TPS, v::SMIndexType, param::Nothing, params::Nothing)
-  # Need to create array of orders with length nv + np
-  ords, n = pairs_to_m(t1,v)
-  mad_derivm!(t1, t, n, ords)
-end
-
-function low_deriv!(t::TPS, t1::TPS, v::Nothing, param::Nothing, params::SMIndexType)
-  # Need to create array of orders with length nv + np
-  ords, n = pairs_to_m(t1,Pair{Int,Int}[],params=params)
-  mad_derivm!(t1, t, n, ords)
-end
-
-# Throw error if no above use cases satisfied:
-low_deriv!(t::TPS, t1::TPS, v, param, params) = error("Invalid monomial specified. Please use ONE of variable/parameter index, index by order, or index by sparse monomial.")
 
 const ∂! = deriv!
 
 """
-    deriv(t1::TPS, monomialindex)
-    ∂(t1::TPS, monomialindex)
+    deriv(t1::TPS, monomialindex...; prms=())
+    ∂(t1::TPS, monomialindex...; prms=())
 
-Differentiates `t1` wrt the variable/parameter specified by the variable/parameter index, or 
-alternatively any monomial specified by indexing-by-order OR indexing-by-sparse monomial.
+Differentiates `t1` with respect to the variable/parameter given by an integer (the first variable 
+if not specified), or with respect to a monomial specified by orders or by pairs, as in `t1[...]` 
+(see the Monomial Indexing section of the GTPSA manual).
 
-# Examples: Variable/Parameter Index:
+# Examples
 ```julia-repl
 julia> d = Descriptor(2, 5);
 
-julia> Δx = vars(Val(d));
+julia> Δx = vars(d);
 
-julia> deriv(Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2], 1)
-TPS64{Descriptor(NV=2, MO=5)}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      0      0   0
-  3.0000000000000000e+00      1      0   1
+julia> f = Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2];
 
+julia> deriv(f, 1)
+TPS64{GTPSA.Dynamic}:
+Descriptor(NV=2, MO=5)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    0     0 0
+ 3.0000000000000000E+00    1     0 1
 
-julia> deriv(Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2], 2)
-TPS64{Descriptor(NV=2, MO=5)}:
- Coefficient                Order   Exponent
-  2.0000000000000000e+00      0      0   0
-  3.0000000000000000e+00      1      1   0
-```
+julia> deriv(f, (1,1))
+TPS64{GTPSA.Dynamic}:
+Descriptor(NV=2, MO=5)
+ COEFFICIENT             ORDER   EXPONENTS
+ 3.0000000000000000E+00    0     0 0
 
-# Examples: Monomial Index-by-Order
-```julia-repl
-julia> deriv(Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2], [1,0])
-TPS64{Descriptor(NV=2, MO=5)}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      0      0   0
-  3.0000000000000000e+00      1      0   1
-
-
-julia> deriv(Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2], [1,1])
-TPS64{Descriptor(NV=2, MO=5)}:
- Coefficient                Order   Exponent
-  3.0000000000000000e+00      0      0   0
-```
-
-# Examples: Monomial Index-by-Sparse Monomial
-```julia-repl
-julia> deriv(Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2], [1=>1])
-TPS64{Descriptor(NV=2, MO=5)}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      0      0   0
-  3.0000000000000000e+00      1      0   1
-
-
-julia> deriv(Δx[1] + 2*Δx[2] + 3*Δx[1]*Δx[2], [2=>1])
-TPS64{Descriptor(NV=2, MO=5)}:
- Coefficient                Order   Exponent
-  2.0000000000000000e+00      0      0   0
-  3.0000000000000000e+00      1      1   0
+julia> deriv(f, 2=>1)
+TPS64{GTPSA.Dynamic}:
+Descriptor(NV=2, MO=5)
+ COEFFICIENT             ORDER   EXPONENTS
+ 2.0000000000000000E+00    0     0 0
+ 3.0000000000000000E+00    1     1 0
 ```
 """
-function deriv(t1::TPS, v::Union{TPSIndexType, Nothing}=nothing; param::Union{Integer,Nothing}=nothing, params::Union{SMIndexType, Nothing}=nothing)
-  t = zero(t1)
-  low_deriv!(t, t1, v, param, params)
-  return t
-end
+deriv(t1::TPS, idx::Vararg{Any,N}; prms=()) where {N} = deriv!(zero(t1), t1, idx...; prms=prms)
 
 const ∂ = deriv
 

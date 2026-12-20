@@ -577,16 +577,16 @@ end
   @test abs(f[[9]] - 1/factorial(9)) < tol
   @test abs(f[[10]] - 0) < tol
 
-  @test abs(f[[1=>1]] - f[[1]]) < tol
-  @test abs(f[[1=>2]] - f[[2]]) < tol
-  @test abs(f[[1=>3]] - f[[3]]) < tol
-  @test abs(f[[1=>4]] - f[[4]]) < tol
-  @test abs(f[[1=>5]] - f[[5]]) < tol
-  @test abs(f[[1=>6]] - f[[6]]) < tol
-  @test abs(f[[1=>7]] - f[[7]]) < tol
-  @test abs(f[[1=>8]] - f[[8]]) < tol
-  @test abs(f[[1=>9]] - f[[9]]) < tol
-  @test abs(f[[1=>10]] - f[[10]]) < tol
+  @test abs(f[1=>1] - f[[1]]) < tol
+  @test abs(f[1=>2] - f[[2]]) < tol
+  @test abs(f[1=>3] - f[[3]]) < tol
+  @test abs(f[1=>4] - f[[4]]) < tol
+  @test abs(f[1=>5] - f[[5]]) < tol
+  @test abs(f[1=>6] - f[[6]]) < tol
+  @test abs(f[1=>7] - f[[7]]) < tol
+  @test abs(f[1=>8] - f[[8]]) < tol
+  @test abs(f[1=>9] - f[[9]]) < tol
+  @test abs(f[1=>10] - f[[10]]) < tol
 
   fc = complex(f)
   @test abs(fc[[0]] - 0) < tol
@@ -601,16 +601,16 @@ end
   @test abs(fc[[9]] - 1/factorial(9)) < tol
   @test abs(fc[[10]] - 0) < tol
 
-  @test abs(fc[[1=>1]] - f[[1]]) < tol
-  @test abs(fc[[1=>2]] - f[[2]]) < tol
-  @test abs(fc[[1=>3]] - f[[3]]) < tol
-  @test abs(fc[[1=>4]] - f[[4]]) < tol
-  @test abs(fc[[1=>5]] - f[[5]]) < tol
-  @test abs(fc[[1=>6]] - f[[6]]) < tol
-  @test abs(fc[[1=>7]] - f[[7]]) < tol
-  @test abs(fc[[1=>8]] - f[[8]]) < tol
-  @test abs(fc[[1=>9]] - f[[9]]) < tol
-  @test abs(fc[[1=>10]] - f[[10]]) < tol
+  @test abs(fc[1=>1] - f[[1]]) < tol
+  @test abs(fc[1=>2] - f[[2]]) < tol
+  @test abs(fc[1=>3] - f[[3]]) < tol
+  @test abs(fc[1=>4] - f[[4]]) < tol
+  @test abs(fc[1=>5] - f[[5]]) < tol
+  @test abs(fc[1=>6] - f[[6]]) < tol
+  @test abs(fc[1=>7] - f[[7]]) < tol
+  @test abs(fc[1=>8] - f[[8]]) < tol
+  @test abs(fc[1=>9] - f[[9]]) < tol
+  @test abs(fc[1=>10] - f[[10]]) < tol
 
   f2 = sin(v[1]) + cos(v[2])
   @test abs(f2[[0]] - 1) < tol
@@ -637,27 +637,27 @@ end
   @test abs(f2[[0,9]] - 0) < tol
   @test abs(f2[[0,10]] - -1/factorial(10)) < tol
 
-  @test abs(f2[[1=>1]] - f2[[1]]) < tol
-  @test abs(f2[[1=>2]] - f2[[2]]) < tol
-  @test abs(f2[[1=>3]] - f2[[3]]) < tol
-  @test abs(f2[[1=>4]] - f2[[4]]) < tol
-  @test abs(f2[[1=>5]] - f2[[5]]) < tol
-  @test abs(f2[[1=>6]] - f2[[6]]) < tol
-  @test abs(f2[[1=>7]] - f2[[7]]) < tol
-  @test abs(f2[[1=>8]] - f2[[8]]) < tol
-  @test abs(f2[[1=>9]] - f2[[9]]) < tol
-  @test abs(f2[[1=>10]] - f2[[10]]) < tol
+  @test abs(f2[1=>1] - f2[[1]]) < tol
+  @test abs(f2[1=>2] - f2[[2]]) < tol
+  @test abs(f2[1=>3] - f2[[3]]) < tol
+  @test abs(f2[1=>4] - f2[[4]]) < tol
+  @test abs(f2[1=>5] - f2[[5]]) < tol
+  @test abs(f2[1=>6] - f2[[6]]) < tol
+  @test abs(f2[1=>7] - f2[[7]]) < tol
+  @test abs(f2[1=>8] - f2[[8]]) < tol
+  @test abs(f2[1=>9] - f2[[9]]) < tol
+  @test abs(f2[1=>10] - f2[[10]]) < tol
 
-  @test abs(f2[[2=>1]] - f2[[0,1]]) < tol
-  @test abs(f2[[2=>2]] - f2[[0,2]]) < tol
-  @test abs(f2[[2=>3]] - f2[[0,3]]) < tol
-  @test abs(f2[[2=>4]] - f2[[0,4]]) < tol
-  @test abs(f2[[2=>5]] - f2[[0,5]]) < tol
-  @test abs(f2[[2=>6]] - f2[[0,6]]) < tol
-  @test abs(f2[[2=>7]] - f2[[0,7]]) < tol
-  @test abs(f2[[2=>8]] - f2[[0,8]]) < tol
-  @test abs(f2[[2=>9]] - f2[[0,9]]) < tol
-  @test abs(f2[[2=>10]] - f2[[0,10]]) < tol
+  @test abs(f2[2=>1] - f2[[0,1]]) < tol
+  @test abs(f2[2=>2] - f2[[0,2]]) < tol
+  @test abs(f2[2=>3] - f2[[0,3]]) < tol
+  @test abs(f2[2=>4] - f2[[0,4]]) < tol
+  @test abs(f2[2=>5] - f2[[0,5]]) < tol
+  @test abs(f2[2=>6] - f2[[0,6]]) < tol
+  @test abs(f2[2=>7] - f2[[0,7]]) < tol
+  @test abs(f2[2=>8] - f2[[0,8]]) < tol
+  @test abs(f2[2=>9] - f2[[0,9]]) < tol
+  @test abs(f2[2=>10] - f2[[0,10]]) < tol
 
   f2c = complex(sin(v[1]) + cos(v[2]))
   @test abs(f2c[[0]] - 1) < tol
@@ -684,27 +684,27 @@ end
   @test abs(f2c[[0,9]] - 0) < tol
   @test abs(f2c[[0,10]] - -1/factorial(10)) < tol
 
-  @test abs(f2c[[1=>1]] - f2c[[1]]) < tol
-  @test abs(f2c[[1=>2]] - f2c[[2]]) < tol
-  @test abs(f2c[[1=>3]] - f2c[[3]]) < tol
-  @test abs(f2c[[1=>4]] - f2c[[4]]) < tol
-  @test abs(f2c[[1=>5]] - f2c[[5]]) < tol
-  @test abs(f2c[[1=>6]] - f2c[[6]]) < tol
-  @test abs(f2c[[1=>7]] - f2c[[7]]) < tol
-  @test abs(f2c[[1=>8]] - f2c[[8]]) < tol
-  @test abs(f2c[[1=>9]] - f2c[[9]]) < tol
-  @test abs(f2c[[1=>10]] - f2c[[10]]) < tol
+  @test abs(f2c[1=>1] - f2c[[1]]) < tol
+  @test abs(f2c[1=>2] - f2c[[2]]) < tol
+  @test abs(f2c[1=>3] - f2c[[3]]) < tol
+  @test abs(f2c[1=>4] - f2c[[4]]) < tol
+  @test abs(f2c[1=>5] - f2c[[5]]) < tol
+  @test abs(f2c[1=>6] - f2c[[6]]) < tol
+  @test abs(f2c[1=>7] - f2c[[7]]) < tol
+  @test abs(f2c[1=>8] - f2c[[8]]) < tol
+  @test abs(f2c[1=>9] - f2c[[9]]) < tol
+  @test abs(f2c[1=>10] - f2c[[10]]) < tol
 
-  @test abs(f2c[[2=>1]] - f2c[[0,1]]) < tol
-  @test abs(f2c[[2=>2]] - f2c[[0,2]]) < tol
-  @test abs(f2c[[2=>3]] - f2c[[0,3]]) < tol
-  @test abs(f2c[[2=>4]] - f2c[[0,4]]) < tol
-  @test abs(f2c[[2=>5]] - f2c[[0,5]]) < tol
-  @test abs(f2c[[2=>6]] - f2c[[0,6]]) < tol
-  @test abs(f2c[[2=>7]] - f2c[[0,7]]) < tol
-  @test abs(f2c[[2=>8]] - f2c[[0,8]]) < tol
-  @test abs(f2c[[2=>9]] - f2c[[0,9]]) < tol
-  @test abs(f2c[[2=>10]] - f2c[[0,10]]) < tol
+  @test abs(f2c[2=>1] - f2c[[0,1]]) < tol
+  @test abs(f2c[2=>2] - f2c[[0,2]]) < tol
+  @test abs(f2c[2=>3] - f2c[[0,3]]) < tol
+  @test abs(f2c[2=>4] - f2c[[0,4]]) < tol
+  @test abs(f2c[2=>5] - f2c[[0,5]]) < tol
+  @test abs(f2c[2=>6] - f2c[[0,6]]) < tol
+  @test abs(f2c[2=>7] - f2c[[0,7]]) < tol
+  @test abs(f2c[2=>8] - f2c[[0,8]]) < tol
+  @test abs(f2c[2=>9] - f2c[[0,9]]) < tol
+  @test abs(f2c[2=>10] - f2c[[0,10]]) < tol
 
   f3 = sin(v[1]) + cos(v[2]) + exp(p[1])
   @test abs(f3[[0]] - 2) < tol
@@ -743,38 +743,38 @@ end
   @test abs(f3[[0,0,0,9]] - 1/factorial(9)) < tol
   @test abs(f3[[0,0,0,10]] - 1/factorial(10)) < tol
 
-  @test abs(f3[[1=>1]] - f3[[1]]) < tol
-  @test abs(f3[[1=>2]] - f3[[2]]) < tol
-  @test abs(f3[[1=>3]] - f3[[3]]) < tol
-  @test abs(f3[[1=>4]] - f3[[4]]) < tol
-  @test abs(f3[[1=>5]] - f3[[5]]) < tol
-  @test abs(f3[[1=>6]] - f3[[6]]) < tol
-  @test abs(f3[[1=>7]] - f3[[7]]) < tol
-  @test abs(f3[[1=>8]] - f3[[8]]) < tol
-  @test abs(f3[[1=>9]] - f3[[9]]) < tol
-  @test abs(f3[[1=>10]] - f3[[10]]) < tol
+  @test abs(f3[1=>1] - f3[[1]]) < tol
+  @test abs(f3[1=>2] - f3[[2]]) < tol
+  @test abs(f3[1=>3] - f3[[3]]) < tol
+  @test abs(f3[1=>4] - f3[[4]]) < tol
+  @test abs(f3[1=>5] - f3[[5]]) < tol
+  @test abs(f3[1=>6] - f3[[6]]) < tol
+  @test abs(f3[1=>7] - f3[[7]]) < tol
+  @test abs(f3[1=>8] - f3[[8]]) < tol
+  @test abs(f3[1=>9] - f3[[9]]) < tol
+  @test abs(f3[1=>10] - f3[[10]]) < tol
 
-  @test abs(f3[[2=>1]]- f3[[0,1]]) < tol
-  @test abs(f3[[2=>2]]- f3[[0,2]]) < tol
-  @test abs(f3[[2=>3]]- f3[[0,3]]) < tol
-  @test abs(f3[[2=>4]]- f3[[0,4]]) < tol
-  @test abs(f3[[2=>5]]- f3[[0,5]]) < tol
-  @test abs(f3[[2=>6]]- f3[[0,6]]) < tol
-  @test abs(f3[[2=>7]]- f3[[0,7]]) < tol
-  @test abs(f3[[2=>8]]- f3[[0,8]]) < tol
-  @test abs(f3[[2=>9]]- f3[[0,9]]) < tol
-  @test abs(f3[[2=>10]]- f3[[0,10]]) < tol
+  @test abs(f3[2=>1]- f3[[0,1]]) < tol
+  @test abs(f3[2=>2]- f3[[0,2]]) < tol
+  @test abs(f3[2=>3]- f3[[0,3]]) < tol
+  @test abs(f3[2=>4]- f3[[0,4]]) < tol
+  @test abs(f3[2=>5]- f3[[0,5]]) < tol
+  @test abs(f3[2=>6]- f3[[0,6]]) < tol
+  @test abs(f3[2=>7]- f3[[0,7]]) < tol
+  @test abs(f3[2=>8]- f3[[0,8]]) < tol
+  @test abs(f3[2=>9]- f3[[0,9]]) < tol
+  @test abs(f3[2=>10]- f3[[0,10]]) < tol
 
-  @test abs(f3[params=[1=>1]] - f3[[0,0,0,1]]) < tol
-  @test abs(f3[params=[1=>2]] - f3[[0,0,0,2]]) < tol
-  @test abs(f3[params=[1=>3]] - f3[[0,0,0,3]]) < tol
-  @test abs(f3[params=[1=>4]] - f3[[0,0,0,4]]) < tol
-  @test abs(f3[params=[1=>5]] - f3[[0,0,0,5]]) < tol
-  @test abs(f3[params=[1=>6]] - f3[[0,0,0,6]]) < tol
-  @test abs(f3[params=[1=>7]] - f3[[0,0,0,7]]) < tol
-  @test abs(f3[params=[1=>8]] - f3[[0,0,0,8]]) < tol
-  @test abs(f3[params=[1=>9]] - f3[[0,0,0,9]]) < tol
-  @test abs(f3[params=[1=>10]] - f3[[0,0,0,10]]) < tol
+  @test abs(f3[prms=1=>1] - f3[[0,0,0,1]]) < tol
+  @test abs(f3[prms=1=>2] - f3[[0,0,0,2]]) < tol
+  @test abs(f3[prms=1=>3] - f3[[0,0,0,3]]) < tol
+  @test abs(f3[prms=1=>4] - f3[[0,0,0,4]]) < tol
+  @test abs(f3[prms=1=>5] - f3[[0,0,0,5]]) < tol
+  @test abs(f3[prms=1=>6] - f3[[0,0,0,6]]) < tol
+  @test abs(f3[prms=1=>7] - f3[[0,0,0,7]]) < tol
+  @test abs(f3[prms=1=>8] - f3[[0,0,0,8]]) < tol
+  @test abs(f3[prms=1=>9] - f3[[0,0,0,9]]) < tol
+  @test abs(f3[prms=1=>10] - f3[[0,0,0,10]]) < tol
 
 
 
@@ -5973,13 +5973,13 @@ end
   h5FD = reshape(hFD,6,58,58)[5,:,:]
   h6FD = reshape(hFD,6,58,58)[6,:,:]
 
-  j = GTPSA.jacobian(map,include_params=true)
-  h1 = GTPSA.hessian(map[1],include_params=true)
-  h2 = GTPSA.hessian(map[2],include_params=true)
-  h3 = GTPSA.hessian(map[3],include_params=true)
-  h4 = GTPSA.hessian(map[4],include_params=true)
-  h5 = GTPSA.hessian(map[5],include_params=true)
-  h6 = GTPSA.hessian(map[6],include_params=true)
+  j = GTPSA.jacobian(map,include_prms=true)
+  h1 = GTPSA.hessian(map[1],include_prms=true)
+  h2 = GTPSA.hessian(map[2],include_prms=true)
+  h3 = GTPSA.hessian(map[3],include_prms=true)
+  h4 = GTPSA.hessian(map[4],include_prms=true)
+  h5 = GTPSA.hessian(map[5],include_prms=true)
+  h6 = GTPSA.hessian(map[6],include_prms=true)
 
 
   @test all(abs.(j - jFD) .< tol)

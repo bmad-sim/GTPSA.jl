@@ -577,16 +577,16 @@ end
   @test abs(f[[9]] - 1/factorial(9)) < tol
   @test abs(f[[10]] - 0) < tol
 
-  @test abs(f[[1=>1]] - f[[1]]) < tol
-  @test abs(f[[1=>2]] - f[[2]]) < tol
-  @test abs(f[[1=>3]] - f[[3]]) < tol
-  @test abs(f[[1=>4]] - f[[4]]) < tol
-  @test abs(f[[1=>5]] - f[[5]]) < tol
-  @test abs(f[[1=>6]] - f[[6]]) < tol
-  @test abs(f[[1=>7]] - f[[7]]) < tol
-  @test abs(f[[1=>8]] - f[[8]]) < tol
-  @test abs(f[[1=>9]] - f[[9]]) < tol
-  @test abs(f[[1=>10]] - f[[10]]) < tol
+  @test abs(f[1=>1] - f[[1]]) < tol
+  @test abs(f[1=>2] - f[[2]]) < tol
+  @test abs(f[1=>3] - f[[3]]) < tol
+  @test abs(f[1=>4] - f[[4]]) < tol
+  @test abs(f[1=>5] - f[[5]]) < tol
+  @test abs(f[1=>6] - f[[6]]) < tol
+  @test abs(f[1=>7] - f[[7]]) < tol
+  @test abs(f[1=>8] - f[[8]]) < tol
+  @test abs(f[1=>9] - f[[9]]) < tol
+  @test abs(f[1=>10] - f[[10]]) < tol
 
   fc = complex(f)
   @test abs(fc[[0]] - 0) < tol
@@ -601,16 +601,16 @@ end
   @test abs(fc[[9]] - 1/factorial(9)) < tol
   @test abs(fc[[10]] - 0) < tol
 
-  @test abs(fc[[1=>1]] - f[[1]]) < tol
-  @test abs(fc[[1=>2]] - f[[2]]) < tol
-  @test abs(fc[[1=>3]] - f[[3]]) < tol
-  @test abs(fc[[1=>4]] - f[[4]]) < tol
-  @test abs(fc[[1=>5]] - f[[5]]) < tol
-  @test abs(fc[[1=>6]] - f[[6]]) < tol
-  @test abs(fc[[1=>7]] - f[[7]]) < tol
-  @test abs(fc[[1=>8]] - f[[8]]) < tol
-  @test abs(fc[[1=>9]] - f[[9]]) < tol
-  @test abs(fc[[1=>10]] - f[[10]]) < tol
+  @test abs(fc[1=>1] - f[[1]]) < tol
+  @test abs(fc[1=>2] - f[[2]]) < tol
+  @test abs(fc[1=>3] - f[[3]]) < tol
+  @test abs(fc[1=>4] - f[[4]]) < tol
+  @test abs(fc[1=>5] - f[[5]]) < tol
+  @test abs(fc[1=>6] - f[[6]]) < tol
+  @test abs(fc[1=>7] - f[[7]]) < tol
+  @test abs(fc[1=>8] - f[[8]]) < tol
+  @test abs(fc[1=>9] - f[[9]]) < tol
+  @test abs(fc[1=>10] - f[[10]]) < tol
 
   f2 = sin(v[1]) + cos(v[2])
   @test abs(f2[[0]] - 1) < tol
@@ -637,27 +637,27 @@ end
   @test abs(f2[[0,9]] - 0) < tol
   @test abs(f2[[0,10]] - -1/factorial(10)) < tol
 
-  @test abs(f2[[1=>1]] - f2[[1]]) < tol
-  @test abs(f2[[1=>2]] - f2[[2]]) < tol
-  @test abs(f2[[1=>3]] - f2[[3]]) < tol
-  @test abs(f2[[1=>4]] - f2[[4]]) < tol
-  @test abs(f2[[1=>5]] - f2[[5]]) < tol
-  @test abs(f2[[1=>6]] - f2[[6]]) < tol
-  @test abs(f2[[1=>7]] - f2[[7]]) < tol
-  @test abs(f2[[1=>8]] - f2[[8]]) < tol
-  @test abs(f2[[1=>9]] - f2[[9]]) < tol
-  @test abs(f2[[1=>10]] - f2[[10]]) < tol
+  @test abs(f2[1=>1] - f2[[1]]) < tol
+  @test abs(f2[1=>2] - f2[[2]]) < tol
+  @test abs(f2[1=>3] - f2[[3]]) < tol
+  @test abs(f2[1=>4] - f2[[4]]) < tol
+  @test abs(f2[1=>5] - f2[[5]]) < tol
+  @test abs(f2[1=>6] - f2[[6]]) < tol
+  @test abs(f2[1=>7] - f2[[7]]) < tol
+  @test abs(f2[1=>8] - f2[[8]]) < tol
+  @test abs(f2[1=>9] - f2[[9]]) < tol
+  @test abs(f2[1=>10] - f2[[10]]) < tol
 
-  @test abs(f2[[2=>1]] - f2[[0,1]]) < tol
-  @test abs(f2[[2=>2]] - f2[[0,2]]) < tol
-  @test abs(f2[[2=>3]] - f2[[0,3]]) < tol
-  @test abs(f2[[2=>4]] - f2[[0,4]]) < tol
-  @test abs(f2[[2=>5]] - f2[[0,5]]) < tol
-  @test abs(f2[[2=>6]] - f2[[0,6]]) < tol
-  @test abs(f2[[2=>7]] - f2[[0,7]]) < tol
-  @test abs(f2[[2=>8]] - f2[[0,8]]) < tol
-  @test abs(f2[[2=>9]] - f2[[0,9]]) < tol
-  @test abs(f2[[2=>10]] - f2[[0,10]]) < tol
+  @test abs(f2[2=>1] - f2[[0,1]]) < tol
+  @test abs(f2[2=>2] - f2[[0,2]]) < tol
+  @test abs(f2[2=>3] - f2[[0,3]]) < tol
+  @test abs(f2[2=>4] - f2[[0,4]]) < tol
+  @test abs(f2[2=>5] - f2[[0,5]]) < tol
+  @test abs(f2[2=>6] - f2[[0,6]]) < tol
+  @test abs(f2[2=>7] - f2[[0,7]]) < tol
+  @test abs(f2[2=>8] - f2[[0,8]]) < tol
+  @test abs(f2[2=>9] - f2[[0,9]]) < tol
+  @test abs(f2[2=>10] - f2[[0,10]]) < tol
 
   f2c = complex(sin(v[1]) + cos(v[2]))
   @test abs(f2c[[0]] - 1) < tol
@@ -684,27 +684,27 @@ end
   @test abs(f2c[[0,9]] - 0) < tol
   @test abs(f2c[[0,10]] - -1/factorial(10)) < tol
 
-  @test abs(f2c[[1=>1]] - f2c[[1]]) < tol
-  @test abs(f2c[[1=>2]] - f2c[[2]]) < tol
-  @test abs(f2c[[1=>3]] - f2c[[3]]) < tol
-  @test abs(f2c[[1=>4]] - f2c[[4]]) < tol
-  @test abs(f2c[[1=>5]] - f2c[[5]]) < tol
-  @test abs(f2c[[1=>6]] - f2c[[6]]) < tol
-  @test abs(f2c[[1=>7]] - f2c[[7]]) < tol
-  @test abs(f2c[[1=>8]] - f2c[[8]]) < tol
-  @test abs(f2c[[1=>9]] - f2c[[9]]) < tol
-  @test abs(f2c[[1=>10]] - f2c[[10]]) < tol
+  @test abs(f2c[1=>1] - f2c[[1]]) < tol
+  @test abs(f2c[1=>2] - f2c[[2]]) < tol
+  @test abs(f2c[1=>3] - f2c[[3]]) < tol
+  @test abs(f2c[1=>4] - f2c[[4]]) < tol
+  @test abs(f2c[1=>5] - f2c[[5]]) < tol
+  @test abs(f2c[1=>6] - f2c[[6]]) < tol
+  @test abs(f2c[1=>7] - f2c[[7]]) < tol
+  @test abs(f2c[1=>8] - f2c[[8]]) < tol
+  @test abs(f2c[1=>9] - f2c[[9]]) < tol
+  @test abs(f2c[1=>10] - f2c[[10]]) < tol
 
-  @test abs(f2c[[2=>1]] - f2c[[0,1]]) < tol
-  @test abs(f2c[[2=>2]] - f2c[[0,2]]) < tol
-  @test abs(f2c[[2=>3]] - f2c[[0,3]]) < tol
-  @test abs(f2c[[2=>4]] - f2c[[0,4]]) < tol
-  @test abs(f2c[[2=>5]] - f2c[[0,5]]) < tol
-  @test abs(f2c[[2=>6]] - f2c[[0,6]]) < tol
-  @test abs(f2c[[2=>7]] - f2c[[0,7]]) < tol
-  @test abs(f2c[[2=>8]] - f2c[[0,8]]) < tol
-  @test abs(f2c[[2=>9]] - f2c[[0,9]]) < tol
-  @test abs(f2c[[2=>10]] - f2c[[0,10]]) < tol
+  @test abs(f2c[2=>1] - f2c[[0,1]]) < tol
+  @test abs(f2c[2=>2] - f2c[[0,2]]) < tol
+  @test abs(f2c[2=>3] - f2c[[0,3]]) < tol
+  @test abs(f2c[2=>4] - f2c[[0,4]]) < tol
+  @test abs(f2c[2=>5] - f2c[[0,5]]) < tol
+  @test abs(f2c[2=>6] - f2c[[0,6]]) < tol
+  @test abs(f2c[2=>7] - f2c[[0,7]]) < tol
+  @test abs(f2c[2=>8] - f2c[[0,8]]) < tol
+  @test abs(f2c[2=>9] - f2c[[0,9]]) < tol
+  @test abs(f2c[2=>10] - f2c[[0,10]]) < tol
 
   f3 = sin(v[1]) + cos(v[2]) + exp(p[1])
   @test abs(f3[[0]] - 2) < tol
@@ -743,38 +743,38 @@ end
   @test abs(f3[[0,0,0,9]] - 1/factorial(9)) < tol
   @test abs(f3[[0,0,0,10]] - 1/factorial(10)) < tol
 
-  @test abs(f3[[1=>1]] - f3[[1]]) < tol
-  @test abs(f3[[1=>2]] - f3[[2]]) < tol
-  @test abs(f3[[1=>3]] - f3[[3]]) < tol
-  @test abs(f3[[1=>4]] - f3[[4]]) < tol
-  @test abs(f3[[1=>5]] - f3[[5]]) < tol
-  @test abs(f3[[1=>6]] - f3[[6]]) < tol
-  @test abs(f3[[1=>7]] - f3[[7]]) < tol
-  @test abs(f3[[1=>8]] - f3[[8]]) < tol
-  @test abs(f3[[1=>9]] - f3[[9]]) < tol
-  @test abs(f3[[1=>10]] - f3[[10]]) < tol
+  @test abs(f3[1=>1] - f3[[1]]) < tol
+  @test abs(f3[1=>2] - f3[[2]]) < tol
+  @test abs(f3[1=>3] - f3[[3]]) < tol
+  @test abs(f3[1=>4] - f3[[4]]) < tol
+  @test abs(f3[1=>5] - f3[[5]]) < tol
+  @test abs(f3[1=>6] - f3[[6]]) < tol
+  @test abs(f3[1=>7] - f3[[7]]) < tol
+  @test abs(f3[1=>8] - f3[[8]]) < tol
+  @test abs(f3[1=>9] - f3[[9]]) < tol
+  @test abs(f3[1=>10] - f3[[10]]) < tol
 
-  @test abs(f3[[2=>1]]- f3[[0,1]]) < tol
-  @test abs(f3[[2=>2]]- f3[[0,2]]) < tol
-  @test abs(f3[[2=>3]]- f3[[0,3]]) < tol
-  @test abs(f3[[2=>4]]- f3[[0,4]]) < tol
-  @test abs(f3[[2=>5]]- f3[[0,5]]) < tol
-  @test abs(f3[[2=>6]]- f3[[0,6]]) < tol
-  @test abs(f3[[2=>7]]- f3[[0,7]]) < tol
-  @test abs(f3[[2=>8]]- f3[[0,8]]) < tol
-  @test abs(f3[[2=>9]]- f3[[0,9]]) < tol
-  @test abs(f3[[2=>10]]- f3[[0,10]]) < tol
+  @test abs(f3[2=>1]- f3[[0,1]]) < tol
+  @test abs(f3[2=>2]- f3[[0,2]]) < tol
+  @test abs(f3[2=>3]- f3[[0,3]]) < tol
+  @test abs(f3[2=>4]- f3[[0,4]]) < tol
+  @test abs(f3[2=>5]- f3[[0,5]]) < tol
+  @test abs(f3[2=>6]- f3[[0,6]]) < tol
+  @test abs(f3[2=>7]- f3[[0,7]]) < tol
+  @test abs(f3[2=>8]- f3[[0,8]]) < tol
+  @test abs(f3[2=>9]- f3[[0,9]]) < tol
+  @test abs(f3[2=>10]- f3[[0,10]]) < tol
 
-  @test abs(f3[params=[1=>1]] - f3[[0,0,0,1]]) < tol
-  @test abs(f3[params=[1=>2]] - f3[[0,0,0,2]]) < tol
-  @test abs(f3[params=[1=>3]] - f3[[0,0,0,3]]) < tol
-  @test abs(f3[params=[1=>4]] - f3[[0,0,0,4]]) < tol
-  @test abs(f3[params=[1=>5]] - f3[[0,0,0,5]]) < tol
-  @test abs(f3[params=[1=>6]] - f3[[0,0,0,6]]) < tol
-  @test abs(f3[params=[1=>7]] - f3[[0,0,0,7]]) < tol
-  @test abs(f3[params=[1=>8]] - f3[[0,0,0,8]]) < tol
-  @test abs(f3[params=[1=>9]] - f3[[0,0,0,9]]) < tol
-  @test abs(f3[params=[1=>10]] - f3[[0,0,0,10]]) < tol
+  @test abs(f3[prms=1=>1] - f3[[0,0,0,1]]) < tol
+  @test abs(f3[prms=1=>2] - f3[[0,0,0,2]]) < tol
+  @test abs(f3[prms=1=>3] - f3[[0,0,0,3]]) < tol
+  @test abs(f3[prms=1=>4] - f3[[0,0,0,4]]) < tol
+  @test abs(f3[prms=1=>5] - f3[[0,0,0,5]]) < tol
+  @test abs(f3[prms=1=>6] - f3[[0,0,0,6]]) < tol
+  @test abs(f3[prms=1=>7] - f3[[0,0,0,7]]) < tol
+  @test abs(f3[prms=1=>8] - f3[[0,0,0,8]]) < tol
+  @test abs(f3[prms=1=>9] - f3[[0,0,0,9]]) < tol
+  @test abs(f3[prms=1=>10] - f3[[0,0,0,10]]) < tol
 
 
 
@@ -5767,13 +5767,13 @@ end
   h5FD = reshape(hFD,6,58,58)[5,:,:]
   h6FD = reshape(hFD,6,58,58)[6,:,:]
 
-  j = GTPSA.jacobian(map,include_params=true)
-  h1 = GTPSA.hessian(map[1],include_params=true)
-  h2 = GTPSA.hessian(map[2],include_params=true)
-  h3 = GTPSA.hessian(map[3],include_params=true)
-  h4 = GTPSA.hessian(map[4],include_params=true)
-  h5 = GTPSA.hessian(map[5],include_params=true)
-  h6 = GTPSA.hessian(map[6],include_params=true)
+  j = GTPSA.jacobian(map,include_prms=true)
+  h1 = GTPSA.hessian(map[1],include_prms=true)
+  h2 = GTPSA.hessian(map[2],include_prms=true)
+  h3 = GTPSA.hessian(map[3],include_prms=true)
+  h4 = GTPSA.hessian(map[4],include_prms=true)
+  h5 = GTPSA.hessian(map[5],include_prms=true)
+  h6 = GTPSA.hessian(map[6],include_prms=true)
 
 
   @test all(abs.(j - jFD) .< tol)
@@ -5883,16 +5883,16 @@ end
   @test prms(d)[1][[0,0,1]] == 1 && length(prms(d)) == 1
   @test mono(d, [1,1]) == vars(d)[1]*vars(d)[2]
   @test mono(Val(d), 2) == vars(Val(d))[2] && mono(Val(d), 2) isa TPS64{d}
-  @test mono(Val(d), param=1) == prms(Val(d))[1]
-  @test mono(d, [1=>1], params=[1=>1]) == vars(d)[1]*prms(d)[1]
-  @test mono(d, param=1) == prms(d)[1] && mono(d, param=1) isa TPS64{GTPSA.Dynamic}
-  @test mono(2) == mono(d, 2) && mono(param=1) == mono(d, param=1)  # GTPSA.desc_current
+  @test mono(Val(d), prms=1=>1) == prms(Val(d))[1]
+  @test mono(d, 1=>1, prms=1=>1) == vars(d)[1]*prms(d)[1]
+  @test mono(d, prms=1=>1) == prms(d)[1] && mono(d, prms=1=>1) isa TPS64{GTPSA.Dynamic}
+  @test mono(2) == mono(d, 2) && mono(prms=1=>1) == mono(d, prms=1=>1)  # GTPSA.desc_current
   @test GTPSA.getdesc(mono(d1, 1)) == d1 && GTPSA.getdesc(vars(d1)[1]) == d1
   for f in (vars, prms, x->mono(x, 1))
     @test_throws "Expected a `Descriptor`" f(Val(3))
   end
   @test mono(d) == 0 && mono(d) isa TPS64{GTPSA.Dynamic} && mono(Val(d)) == 0 && mono() == 0
-  static(::Val{D}) where {D} = (vars(Val(D)), prms(Val(D)), mono(Val(D), 1), mono(Val(D), param=1))
+  static(::Val{D}) where {D} = (vars(Val(D)), prms(Val(D)), mono(Val(D), 1), mono(Val(D), prms=1=>1))
   @test (@inferred static(Val(d))) isa Tuple{Vector{TPS64{d}},Vector{TPS64{d}},TPS64{d},TPS64{d}}
   # deriv without index is wrt the first variable
   @test deriv(x[1]*x[2]) == x[2]
@@ -5932,6 +5932,116 @@ end
       @test t1 == h
     end
   end
+end
+
+@testset "Dynamic: Monomial indices, slices and par" begin
+  d = Descriptor(3, 4; np=2, po=2, ko=2, to=5)
+  nn = 5
+  monos = [(m = zeros(UInt8, nn); GTPSA.mad_desc_mono!(d.desc, Cint(i), Cint(nn), m, C_NULL); Int.(m))
+           for i in 0:numcoefs(TPS64(d))-1]
+  for T in (TPS64, ComplexTPS64)
+    t = T(d)
+    for i in 0:length(monos)-1
+      i % 4 != 1 && (t[i] = T == TPS64 ? randn() : randn(ComplexF64))
+    end
+    # Coefficients: every way to specify a monomial
+    for (i, m) in enumerate(monos)
+      c = t[i-1]
+      p = Tuple(j=>m[j] for j in 1:nn if m[j] > 0)
+      pv = Tuple(j=>m[j] for j in 1:3 if m[j] > 0)
+      pp = Tuple(j=>m[3+j] for j in 1:2 if m[3+j] > 0)
+      n = something(findlast(>(0), m), 0)  # (trailing zeros can be left out)
+      @test t[Tuple(m)] == t[m] == t[UInt8.(m)] == t[Any[m...]] == t[view(m, 1:nn)] == c
+      @test t[Tuple(m[1:n])] == t[m[1:n]] == c
+      isempty(p) && continue
+      @test t[p...] == t[reverse(p)...] == t[pv..., prms=pp] == t[reverse(pv)..., prms=[reverse(pp)...]] == c
+      @test t[m[1:3], prms=pp] == t[Tuple(m[1:3]), prms=pp] == c
+      length(pp) == 1 && @test t[pv..., prms=first(pp)] == c
+      @test mono(d, m) == mono(d, p...) == mono(d, pv..., prms=pp) == mono(d, i-1)
+      t2 = zero(t); t2[m] = c; t3 = zero(t); t3[reverse(p)...] = c; t4 = zero(t); t4[pv..., prms=pp] = c
+      @test t2 == t3 == t4 && t2[i-1] == c
+      if sum(m) > 1
+        @test deriv(t, m) == deriv(t, Tuple(m)) == deriv(t, p...) == deriv(t, pv..., prms=pp)
+        @test deriv(t, m) == foldl((f, j)->deriv(f, j), [j for j in 1:nn for _ in 1:m[j]]; init=t) ||
+              normTPS(deriv(t, m) - foldl(deriv, [j for j in 1:nn for _ in 1:m[j]]; init=t)) < 1e-12
+      end
+    end
+    # Slices and par: the orders (: for any) and the same slice specified in every way
+    reference(o, par) = (r = zero(t); for (i, m) in enumerate(monos)
+      all(j->o[j] isa Colon || m[j] == o[j], 1:nn) || continue
+      r[[par && !(o[j] isa Colon) ? 0 : m[j] for j in 1:nn]] = t[i-1]
+    end; r)
+    for (o, slices, pars) in (
+        ((2,:,1,0,0), (t->t[(2,:,1)], t->t[[2,:,1]], t->t[1=>2, 2=>:, 3=>1], t->t[3=>1, 2=>:, 1=>2],
+                       t->t[(2,:,1), prms=(1=>0, 2=>0)]),
+                      (t->par(t, (2,:,1,0,0)), t->par(t, [2,:,1,0,0]), t->par(t, 1=>2, 3=>1, prms=(1=>0, 2=>0)))),
+        ((2,:,1,:,:), (t->t[(2,:,1,:)], t->t[[2,:,1,:]], t->t[1=>2, 3=>1, :], t->t[:, 3=>1, 1=>2],
+                       t->t[(2,:,1), prms=:], t->t[(2,:,1), prms=(1=>:, 2=>:)]),
+                      (t->par(t, (2,:,1)), t->par(t, [2,:,1]), t->par(t, 1=>2, 3=>1), t->par(t, 1=>2, 3=>1, :))),
+        ((:,:,1,:,:), (t->t[3,:], t->t[3=>1, :], t->t[(:,:,1,:)]), 
+                      (t->par(t, 3), t->par(t, 3=>1), t->par(t, (:,:,1)))),
+        ((:,:,:,1,:), (t->t[:, prms=1=>1], t->t[4,:], t->t[4=>1, :]), 
+                      (t->par(t, prms=1=>1), t->par(t, 4))),
+        ((0,1,0,:,:), (t->t[2=>1, prms=:], t->t[(0,1,0,:)], t->t[(0,1,0), prms=:]),
+                      (t->par(t, (0,1,0)), t->par(t, [0,1,0,:]))),
+        ((:,:,:,:,:), (t->t[:], t->t[(:,)], t->t[[:]], t->t[:, prms=:]), (t->par(t, :),)),
+        ((2,1,0,1,:), (t->t[1=>2, 2=>1, prms=(1=>1, 2=>:)], t->t[(2,1,0), prms=[1=>1, 2=>:]]),
+                      (t->par(t, (2,1,0), prms=1=>1),)),
+        ((4,4,4,:,:), (t->t[(4,4,4,:)],), (t->par(t, (4,4,4)),)))  # (no such terms)
+      for f in slices
+        @test f(t) == reference(o, false)
+      end
+      for f in pars
+        @test f(t) == reference(o, true)
+      end
+    end
+    r = t + 1
+    @test GTPSA.slice!(r, t, 1=>2, :) === r && r == t[1=>2, :]
+    @test GTPSA.slice!(r, t, 3, :) == t[3,:] && GTPSA.par!(r, t, 3) == par(t, 3)
+    @test GTPSA.par!(r, t, (2,:,1), prms=1=>1) == par(t, (2,:,1), prms=1=>1)
+    @test_throws ErrorException GTPSA.slice!(t, t, 3, :)
+    @test_throws ErrorException GTPSA.slice!(T(Descriptor(5, 4)), t, 3, :)
+    @test GTPSA.getdesc(r) == d
+    # Type stability, and no allocations for coefficients
+    for f in (t->t[3], t->t[(2,0,1)], t->t[3=>1, 1=>2], t->t[1=>2, prms=1=>1], t->t[[2,0,1]], 
+              t->t[(2,:,1)], t->t[1=>2, :], t->t[3,:], t->par(t, 3), t->par(t, (2,:,1)), t->deriv(t, (1,1)))
+      @test (@inferred f(t)) isa Union{GTPSA.numtype(t),T}
+    end
+    getcoefs(t, m) = t[3] + t[(2,0,1)] + t[3=>1, 1=>2] + t[3=>1, 2=>1, 1=>1] + t[1=>2, prms=1=>1] + t[m]
+    setcoefs!(t, m) = (t[(2,0,1)] = 1; t[3=>1, 1=>2] = 2; t[m] = 3; nothing)
+    m = UInt8[2,0,1]
+    allocs(f::F, t, m) where {F} = (f(t, m); @allocated f(t, m))
+    @test allocs(getcoefs, t, m) == 0 && allocs(setcoefs!, t, m) == 0
+    # Invalid indices
+    for f in (t->t[1:3], t->t[2,0,1], t->t[2,0], t->t[[1=>2]], t->t[(1=>2,)], t->t[1=>2, 3], t->t["a"], t->t[1.0], 
+              t->par(t, 1:3), t->deriv(t, 1:2), t->mono(d, 1:3), t->(t[1:3] = 1; 1), t->(t[2,0] = 1; 1), t->(t[] = 1; 1))
+      @test_throws "Invalid index of a TPS" f(t)
+    end
+    for f in (t->t[1=>1, 1=>2], t->t[(1,0,0,1), prms=1=>1], t->t[1=>1, 1=>2, :], t->t[0=>1], t->t[prms=0=>1], t->t[6=>1], 
+              t->t[prms=3=>1], t->t[1=>-1], t->t[(0,0,0,0,0,0)], t->t[(0,0,0,0,0,:,:)], t->t[-1=>1, :], t->t[(5,)], t->t[[5]],
+              t->(t[1=>2, :] = 1), t->(t[(2,:)] = 1), t->deriv(t, 1=>:), t->t[(-1,)], t->t[(300,)], t->t[prms=1])
+      @test_throws Union{ErrorException,GTPSA.GTPSAError} f(t)
+    end
+  end
+end
+
+@testset "Dynamic: Monomial indices with many variables" begin
+  d = Descriptor(40, 2; np=2)
+  t = TPS64(d)
+  for i in 0:numcoefs(t)-1
+    t[i] = i
+  end
+  o = zeros(Int, 42); o[3] = 1; o[40] = 1
+  # more pairs than are sorted as tuples, and long tuples
+  ps = Tuple(j=>o[j] for j in 42:-1:1)
+  @test t[o] == t[Tuple(o)] == t[ps...] == t[ps[3:end]...] == t[40=>1, 3=>1] == 
+        t[ps[3:end]..., prms=(1=>0, 2=>0)] > 0
+  x = vars(d); k = prms(d)
+  @test t[ps[3:end]..., prms=:] == t[3=>1, 40=>1, prms=:] ==
+        (t[40=>1, 3=>1] + sum(t[40=>1, 3=>1, prms=i=>1]*k[i] for i in 1:2))*x[3]*x[40]
+  @test t[3=>1, prms=:] == (t[3=>1] + sum(t[3=>1, prms=i=>1]*k[i] for i in 1:2))*x[3]
+  t[ps...] = -1
+  @test t[40=>1, 3=>1] == -1
 end
 
 @testset "Dynamic: Comparisons as ForwardDiff" begin

@@ -2,7 +2,7 @@
 function unit_tps(::Type{T}, desc::Descriptor, prm::Bool) where {T<:TPS64}
   desc.desc != C_NULL || error("Descriptor not defined!")
   nv = numvars(desc)
-  n = prm ? numparams(desc) : nv
+  n = prm ? numprms(desc) : nv
   x = Vector{T}(undef, n)
   for i=1:n
     t = T(desc.desc, MAD_TPSA_DEFAULT)
@@ -39,18 +39,17 @@ with its first order monomial coefficient set to 1. The arguments are as for `va
 prms(d::Union{Descriptor,Val}=GTPSA.desc_current) = unit_tps(d, true)
 
 """
-    mono([d::Descriptor, ] monomialindex; param=nothing, params=nothing)
-    mono(Val(d::Descriptor), monomialindex; param=nothing, params=nothing)
+    mono([d::Descriptor, ] monomialindex...; prms=())
+    mono(Val(d::Descriptor), monomialindex...; prms=())
 
-Returns a `TPS64` with the specified monomial set to 1. Any of the three monomial indexing 
-schemes (by order, sparse monomial, or monomial index -- see the Monomial Indexing section of 
-the GTPSA manual for more details) may be used to specify the monomial to set to one. E.g. a 
-call to this function is equivalent to doing `t = TPS64(d); t[monomialindex] = 1`.
+Returns a `TPS64` with the specified monomial set to 1. The index is as for `t[...]` (see the 
+Monomial Indexing section of the GTPSA manual): this function is equivalent to 
+`t = TPS64(d); t[monomialindex...] = 1`.
 
 As for `vars`, `d` gives dynamic `Descriptor` resolution, `Val(d)` static; without `d`, 
 `GTPSA.desc_current` is used (dynamic). Without a monomial, the `TPS` is zero.
 
-# Examples: Variable/Parameter Index:
+# Examples: By monomial index, and a parameter
 ```julia-repl
 julia> d = Descriptor(3, 10; np=2, po=10, ko=10, to=10);
 
@@ -60,61 +59,58 @@ Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     1 0  0
 
-julia> mono(Val(d), param=2)
+julia> mono(Val(d), prms=2=>1)
 TPS64{Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)}:
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     0 0  0  5^1
 ```
 
-# Examples: Monomial Index-by-Order
+# Examples: By orders
 ```julia-repl
-julia> mono([1,2,3])
+julia> mono((1,2,3))
 TPS64{GTPSA.Dynamic}:
 Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    6     1 2  3
 
-julia> mono(d, [0,0,3,2,1])
+julia> mono(d, (0,0,3,2,1))
 TPS64{GTPSA.Dynamic}:
 Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    6     0 0  3  4^2  5^1
 
-julia> mono(Val(d), [1,0,0,0,1])
+julia> mono(Val(d), (1,0,0,0,1))
 TPS64{Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)}:
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    2     1 0  0  5^1
 ```
 
-# Examples: Monomial Index-by-Sparse Monomial
+# Examples: By pairs variable => order
 ```julia-repl
-julia> mono([1=>1])
+julia> mono(1=>1)
 TPS64{GTPSA.Dynamic}:
 Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     1 0  0
 
-julia> mono([2=>1])
+julia> mono(2=>1)
 TPS64{GTPSA.Dynamic}:
 Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    1     0 1  0
 
-julia> mono(d, [1=>1], params=[2=>1])
+julia> mono(d, 1=>1, prms=2=>1)
 TPS64{GTPSA.Dynamic}:
 Descriptor(NV=3, MO=10, NP=2, PO=10, TO=10)
  COEFFICIENT             ORDER   EXPONENTS
  1.0000000000000000E+00    2     1 0  0  5^1
 ```
 """
-mono(d::Descriptor, v::Union{TPSIndexType,Nothing}=nothing; param=nothing, params=nothing) =
-  unit_mono(TPS64{Dynamic}(d), v, param, params)
-mono(::Val{D}, v::Union{TPSIndexType,Nothing}=nothing; param=nothing, params=nothing) where {D} =
-  unit_mono(TPS64{check_desc(D)}(), v, param, params)
-mono(v::Union{TPSIndexType,Nothing}=nothing; param=nothing, params=nothing) =
-  mono(GTPSA.desc_current, v; param=param, params=params)
+mono(d::Descriptor, idx::Vararg{Any,N}; prms=()) where {N} = unit_mono(TPS64{Dynamic}(d), idx, prms)
+mono(::Val{D}, idx::Vararg{Any,N}; prms=()) where {D,N} = unit_mono(TPS64{check_desc(D)}(), idx, prms)
+mono(idx::Vararg{Any,N}; prms=()) where {N} = mono(GTPSA.desc_current, idx...; prms=prms)
 
-function unit_mono(t::TPS64, v, param, params)
-  t[v, param=param, params=params] = 1
+function unit_mono(t::TPS64, idx, prms)
+  idx === () && prms === () || (t[idx..., prms=prms] = 1)
   return t
 end

@@ -50,6 +50,23 @@ The v2 calls in the right column give exactly the same monomials as the v1 calls
 | `mono(TPS64{d}, i)`                     | `mono(Val(d), i)`                                                    |
 | `complexmono(i)`, `mono(ComplexTPS64, i)` | `complex(mono(i))`                                                   |
 
+## Monomial indexing
+
+An index means the same in `t[...]`, `par`, `deriv` and `mono`: an integer is the monomial index (in `par` and `deriv` a variable), a tuple or vector is the orders, and pairs (no longer in a tuple or vector) are variable => order. `param` and `params` are replaced by `prms`. See [Monomial Indexing](@ref monoindex) and [Slicing and `par`](@ref slice).
+
+| v1                                      | v2                                                                   |
+| :--------------------                   | :--------------------                                                |
+| `t[[1=>2, 3=>1]]`, `t[(1=>2, 3=>1)]`    | `t[1=>2, 3=>1]`                                                      |
+| `t[[1=>2], params=[1=>1]]`              | `t[1=>2, prms=1=>1]` (several as `prms=(1=>1, 2=>1)`)                |
+| `t[param=1]`, `t[:, param=1]`           | `t[prms=1=>1]`, `t[:, prms=1=>1]`                                    |
+| `t[[1=>2, :]]`                          | `t[1=>2, :]`                                                         |
+| `par(t, [1=>2])`, `par(t, param=1)`     | `par(t, 1=>2)`, `par(t, prms=1=>1)`                                  |
+| `deriv(t, [1=>2])`, `deriv(t, param=1)` | `deriv(t, 1=>2)`, `deriv(t, prms=1=>1)`                              |
+| `t[1:3]`                                | `[t[i] for i in 1:3]`                                                |
+| `include_params=true`                   | `include_prms=true` (the default, see below)                         |
+
+**`t[v]` for a vector `v` that is not a `Vector` (e.g. an `SVector` or a view) was the coefficients with the monomial indices `v`. It is now the coefficient of the monomial with the orders `v`, as for a `Vector`.** `par` with a tuple of orders, `par(t, (2,0,1))`, now includes all orders of the variables and parameters not specified, as with a vector. `t[i] = v` with vectors `i` and `v` is removed.
+
 ## Comparisons
 
 The comparison operators now work as for the `Dual` numbers of `ForwardDiff.jl`:
@@ -72,7 +89,7 @@ To compare only the scalar parts, use `scalar(a) == scalar(b)`. Comparing `TPS`s
 ## Other changes
 
 - `one` of a matrix of `TPS`s is the identity matrix, and `inv` of a matrix of `TPS`s is the matrix inverse. On a vector of `TPS`s (a map), `one` and `inv` are unchanged.
-- `GTPSA.gradient`, `GTPSA.jacobian`, `GTPSA.jacobiant`, `GTPSA.hessian` (and their in-place versions) include the derivatives with respect to the parameters by default (`include_params=true`; was `false`).
+- `GTPSA.gradient`, `GTPSA.jacobian`, `GTPSA.jacobiant`, `GTPSA.hessian` (and their in-place versions) include the derivatives with respect to the parameters by default (`include_prms=true`; was `include_params=false`).
 - Errors of the C library (e.g. `inv` of a `TPS` with a zero scalar part, invalid arguments) throw a `GTPSA.GTPSAError` instead of exiting Julia. An error raised after the C library allocated its temporaries leaks them (a few `TPS`s of memory per error).
 - `GTPSA.show_eps` defaults to `1e-14`, as in MAD-NG (was `eps(Float64)`). The unused globals `GTPSA.show_sparse` and `GTPSA.show_header` are removed.
 - Julia v1.10 or later is required.
