@@ -138,4 +138,8 @@ promote_rule(::Type{TempTPS{Float64,D}}, ::Type{ComplexTPS64{D}}) where {D} = Te
 promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{TPS64{D}}) where {D} = TempTPS{ComplexF64,D}
 promote_rule(::Type{TempTPS{ComplexF64,D}}, ::Type{ComplexTPS64{D}}) where {D} = TempTPS{ComplexF64,D}
 
+# Type of the TPS that a temporary is copied to
+tpstype(::TempTPS{Float64,D}) where {D} = TPS64{D}
+tpstype(::TempTPS{ComplexF64,D}) where {D} = ComplexTPS64{D}
+
 getmo(t::TempTPS) = unsafe_load(Ptr{TPSHeader}(t.t)).mo

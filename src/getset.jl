@@ -10,14 +10,15 @@ indexerror() = error("Invalid index of a TPS. Use an integer for the i-th coeffi
   "`t[3]`, a tuple or vector of the orders, e.g. `t[(2,0,1)]`, or pairs variable => order, " *
   "e.g. `t[1=>2, 3=>1]`. For several coefficients use e.g. `[t[i] for i in 1:3]`.")
 
-# (known from the types, except for a vector of abstract eltype, e.g. [2,:,1])
+# The types of indices of coefficients, and of those and slices. Others (a vector that may contain 
+# Colons, e.g. [2,:,1]) need to be checked for Colons
+const MonoIndex  = Union{Integer,Pair{<:Integer,<:Integer},Tuple{Vararg{Integer}},
+                         AbstractVector{<:Integer}}
+const SliceIndex = Union{MonoIndex,Colon,Pair{<:Integer,Colon},Tuple{Vararg{Union{Integer,Colon}}}}
 hascolon(x) = false
 hascolon(::Colon) = true
 hascolon(p::Pair) = hascolon(p.second)
-hascolon(::Tuple{}) = false
-hascolon(x::Tuple) = hascolon(first(x)) || hascolon(Base.tail(x))
-hascolon(::AbstractVector{<:Integer}) = false
-hascolon(x::AbstractVector) = any(hascolon, x)
+hascolon(x::Union{Tuple,AbstractVector}) = any(hascolon, x)
 
 order(o::Integer) = 0 <= o < UNSET ? o % UInt8 : error("Invalid order $o")
 order(::Colon) = ANY
@@ -81,11 +82,12 @@ end
 function setorders!(m, r, idx::Tuple{Union{Tuple,AbstractVector}})
   o = first(idx)
   o isa AbstractRange && indexerror()
-  rest = !isempty(o) && last(o) isa Colon  # (for all the following ones, which may be none)
-  n = length(o) - rest
+  ords = o isa Tuple ? map(order, o) : UInt8[order(x) for x in o]
+  rest = !isempty(ords) && last(ords) == ANY  # (for all the following ones, which may be none)
+  n = length(ords) - rest
   n <= length(r) || error("Received $n orders for $(length(r)) variables and parameters")
-  for (i, x) in enumerate(o)
-    i <= n && setorder!(m, r[i], x)
+  for (i, ord) in enumerate(ords)
+    i <= n && setorder!(m, r[i], ord)
   end
   rest && replace!(view(m, r), UNSET=>ANY)
   return
@@ -98,22 +100,22 @@ function setorders!(m, r, idx::Tuple)
     p isa Colon && return
     p isa Pair{<:Integer} || indexerror()
     1 <= p.first <= length(r) || error("Invalid variable/parameter $(p.first)")
-    setorder!(m, r[p.first], p.second)
+    setorder!(m, r[p.first], order(p.second))
   end
   any(p->p isa Colon, idx) && replace!(view(m, r), UNSET=>ANY)
   return
 end
-function setorder!(m, i, o)
+function setorder!(m, i, ord)
   m[i] == UNSET || error("Order of variable/parameter $i specified more than once")
-  m[i] = order(o)
+  m[i] = ord
 end
 
 # --- Setter ---
 # (inlined: then the MonoRef is not allocated)
-@inline getmono(t::TPS, m) =
-  eltype(m) == Cint ? getsm(t, length(m), m) : getm(t, length(m), m)
-@inline setmono!(t::TPS, v, m) =
-  eltype(m) == Cint ? setsm!(t, length(m), m, 0, v) : setm!(t, length(m), m, 0, v)
+@inline getmono(t::TPS, m) = getm(t, length(m), m)
+@inline getmono(t::TPS, m::MonoRef{Cint}) = getsm(t, length(m), m)
+@inline setmono!(t::TPS, v, m) = setm!(t, length(m), m, 0, v)
+@inline setmono!(t::TPS, v, m::MonoRef{Cint}) = setsm!(t, length(m), m, 0, v)
 
 setindex!(t::TPS, v, idx::Vararg{Any,N}; prms=()) where {N} = lowset!(t, v, idx, prmpairs(prms))
 
@@ -133,6 +135,10 @@ getindex(t::TPS, ::CartesianIndex{0}) = t
 
 lowget(t::TPS, ::Tuple{}, ::Tuple{}) = t
 lowget(t::TPS, idx::Tuple{Integer}, ::Tuple{}) = geti(t, idx[1])
+lowget(t::TPS, idx::Tuple{Vararg{MonoIndex}}, prms::Tuple{Vararg{MonoIndex}}) =
+  getmono(t, monomial(t, idx, prms))
+lowget(t::TPS, idx::Tuple{Vararg{SliceIndex}}, prms::Tuple{Vararg{SliceIndex}}) = 
+  lowslice!(zero(t), t, slicemono(t, idx, prms, 0x0), false)
 lowget(t::TPS, idx, prms) = hascolon(idx) || hascolon(prms) ?
   lowslice!(zero(t), t, slicemono(t, idx, prms, 0x0), false) : getmono(t, monomial(t, idx, prms))
 

@@ -264,7 +264,7 @@ macro FastGTPSA!(expr_or_block)
 end 
 
 function to_TPS(t1::TempTPS{T,D}) where {T,D}
-  t = tpstype(T, D)(t1.p.d, getmo(t1))
+  t = tpstype(t1)(t1.p.d, getmo(t1))
   copy!(t,t1)
   rel_temp!(t1)
   return t
