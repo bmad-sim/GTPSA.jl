@@ -6293,6 +6293,38 @@ end
   @test t isa ReverseDiff.TrackedReal && ReverseDiff.value(t) == 1.5*x[1] + 2
 end
 
+@testset "Dynamic: Functions with different truncation orders" begin
+  # The coefficients must be those of a Descriptor with higher orders (all monomials up to order 7)
+  d2 = Descriptor(4, 7)
+  coefs(t, d) = [t[m] for m in Iterators.product(0:4, 0:4, 0:4, 0:4) if sum(m) <= 7 && GTPSA.mad_desc_isvalidm(d.desc, Cint(4), UInt8[m...])]
+  for d in (Descriptor(2, 2; np=2, po=2, ko=2, to=4), Descriptor(2, 4; np=2, po=1, ko=1, to=5), 
+            Descriptor(2, 3; np=2, po=3, ko=2, to=4), Descriptor(2, 3; np=2, po=2, no=[3,1,2,1], to=5)), T in (TPS64, ComplexTPS64)
+    function rnd(s)
+      t = T(s, d)
+      for i in 1:GTPSA.numcoefs(t)-1
+        t[i] = T == TPS64 ? 0.3*cos(3i + s) : 0.3*cis(3i + s)
+      end
+      return t
+    end
+    up(t) = (t2 = T(d2); foreach(m->(t2[m] = t[m]), (m for m in Iterators.product(0:4, 0:4, 0:4, 0:4) if sum(m) <= 7 && GTPSA.mad_desc_isvalidm(d.desc, Cint(4), UInt8[m...]))); t2)
+    same(t, t2) = isapprox(coefs(t, d), coefs(t2, d), rtol=1e-11)
+    a, b = rnd(0.4), rnd(0.7)
+    for f in (exp, log, sqrt, inv, sin, cos, tan, sinh, cosh, tanh, asin, acos, atan, asinh, atanh, GTPSA.sincu, 
+              GTPSA.sinhcu, GTPSA.asincu, GTPSA.asinhcu, x->x^3, x->x^2.5, x->1/x)
+      @test same(f(a), f(up(a)))
+    end
+    for f in (+, -, *, /, (x,y)->x*y + exp(x*y)/(1 + y), (x,y)->GTPSA.deriv(x, 1), (x,y)->GTPSA.deriv(x, 3), 
+              (x,y)->(t = zero(x); GTPSA.poisbra!(x, y, t, 2); t))
+      @test same(f(a, b), f(up(a), up(b)))
+    end
+    z = T == TPS64 ? [vars(d); prms(d)] : complex.([vars(d); prms(d)])
+    m = [1.1*z[1] + 0.2*z[2] + 0.1*z[3] + a*z[1], 0.9*z[2] - 0.3*z[1] + b*z[2], z[3], z[4]]
+    foreach(t->(t[0] = 0), m)
+    @test all(same.(compose(m, m), compose(up.(m), up.(m)))) && same(compose(a, m), compose(up(a), up.(m)))
+    @test all(same.(inv(m), inv(up.(m))))
+  end
+end
+
 @testset "Dynamic: Inverse of maps and division by cancellation (LAPACK)" begin
   d = Descriptor(4, 4)
   z = vars(d)
