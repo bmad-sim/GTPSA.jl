@@ -6293,6 +6293,22 @@ end
   @test t isa ReverseDiff.TrackedReal && ReverseDiff.value(t) == 1.5*x[1] + 2
 end
 
+@testset "Dynamic: Inverse of maps and division by cancellation (LAPACK)" begin
+  d = Descriptor(4, 4)
+  z = vars(d)
+  maxabs(t) = maximum(i->abs(t[i]), 0:GTPSA.numcoefs(t)-1)
+  for c in (1.0, 1.0 + 0.5im)
+    m = [sum(c*((i == j) + 0.2*sin(i*j))*z[j] for j in 1:4) + 0.1*z[i]*z[mod1(i+1, 4)] for i in 1:4]
+    mi = inv(m)
+    @test maximum(maxabs, compose(m, mi) .- z) < 1e-12
+    @test maximum(maxabs, compose(mi, m) .- z) < 1e-12
+    # Divisor without scalar part. The result is known to one order less than the Descriptor
+    q = 1 + c*z[1] + 2*z[2]*z[3] - z[4]^2
+    b = c*z[1] + 0.5*z[2] - z[3]^2
+    @test maxabs(GTPSA.cutord(GTPSA.divc(q*b, b, tol=1e-12) - q, 4)) < 1e-12
+  end
+end
+
 @testset "Dynamic: Errors of the C library" begin
   # Errors of the C library throw a GTPSA.GTPSAError (the C library used to exit)
   d = Descriptor(3, 4)
