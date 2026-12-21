@@ -789,6 +789,13 @@ end
   include("../benchmark/track.jl")
   @test_opt type_stable_test()
   @test_opt benchmark_GTPSA3()
+  # Functions of arrays of TPSs (their pointers are checked): no runtime dispatch either
+  d = Descriptor(3, 2)
+  x = vars(Val(d))
+  m1 = [x[1] + x[2]^2, x[2] + 2*x[1], x[3] + x[1]*x[3]]
+  arrays_test(m, m1) = (GTPSA.pminv!(3, m1, 3, m, [1, 1, 0]); GTPSA.compose!(m, m1, m1);
+                        GTPSA.inv!(m, m1); m)
+  @test_opt arrays_test(zero.(m1), m1)
 end
 
 

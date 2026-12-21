@@ -173,8 +173,8 @@ TPS64
 # computed on access, as the conj copies of an adjoint of complex TPSs
 function stored(m, i)
   t = m[i]
-  t === m[i] || error("An array of TPSs passed to the C library must store its TPSs (received a ",
-                      "$(typeof(m)), whose elements are computed on access): collect it first")
+  # (a lazy string: formatting the type here would be a runtime dispatch in every caller)
+  t === m[i] || error(lazy"An array of TPSs passed to the C library must store its TPSs (received a $(typeof(m)), whose elements are computed on access): collect it first")
   return t
 end
 struct TPSPtr{T}  # (not a RefValue: a method for it would invalidate code of Base)
