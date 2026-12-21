@@ -6415,3 +6415,23 @@ end
   x = vars(Descriptor(2, 2))
   @test big(2.0)*x[1] == 2*x[1] && x[1] + big(1)/3 == x[1] + 1/3
 end
+
+@testset "Dynamic: Functions of Real numbers of Base with another current Descriptor" begin
+  # Base's methods for Real numbers promote a number by its type, with GTPSA.desc_current: the
+  # number must take the Descriptor of the TPS
+  co(t) = t isa Tuple ? map(co, t) : t isa GTPSA.TPS ? (GTPSA.getdesc(t), [t[i] for i in 0:GTPSA.numcoefs(t)-1]) : t
+  d1 = Descriptor(2, 2)
+  x = vars(d1)
+  fs = (t -> max(t, 0.0), t -> max(0.0, t), t -> min(t, 2), t -> minmax(t, 0.0), t -> max(t, t, 0.6),
+        t -> t ≈ 0.5, t -> 0.5 ≈ t, t -> isapprox(t, 0.6, atol=0.2), t -> isapprox(0.5, t, rtol=0.1),
+        t -> sign(t), t -> sign(-t), t -> clamp(t, 0, 0.1), t -> clamp(0.2, t, 2), t -> clamp(t, 0.6, t),
+        t -> muladd(t, 2.0, 1), t -> muladd(2, 3, t), t -> evalpoly(t, (1, 2, 3)))
+  for t in (0.5 + x[1], 0.5 - x[2], 0*x[1])
+    GTPSA.desc_current = d1
+    ref = [co(f(t)) for f in fs]
+    Descriptor(3, 2) # (the current Descriptor)
+    @test [co(f(t)) for f in fs] == ref
+  end
+  # (deg2rad and rad2deg of a Real recursed forever)
+  @test deg2rad(x[1] + 30) ≈ x[1]*(pi/180) + pi/6 && rad2deg(complex(x[1])) == x[1]*(180/pi)
+end

@@ -79,7 +79,16 @@ import Base:  +,
               delete!,
               deepcopy_internal,
               float,
-              sincos
+              sincos,
+              max,
+              min,
+              minmax,
+              sign,
+              deg2rad,
+              rad2deg,
+              muladd,
+              clamp,
+              isapprox
 
 import LinearAlgebra: norm
 import SpecialFunctions: erf, erfc, erfi, erfcx

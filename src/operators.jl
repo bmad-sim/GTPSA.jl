@@ -112,6 +112,40 @@ end
 
 Base.hash(t::TPS, h::UInt) = hash(geti(t, 0), h)
 
+# Base's functions of Real numbers promote a number by its type, with GTPSA.desc_current for 
+# dynamic resolution: here the number takes the Descriptor of the TPS t (the first TPS argument)
+# (Base's number types: those of ForwardDiff and ReverseDiff have their own methods)
+const BaseReal = Union{AbstractFloat,Integer,Rational,AbstractIrrational}
+like(t, x::TPSType) = x
+like(t, x) = (r = zero(t); r[0] = x; return r)
+
+max(x::TPS64, y::TPS64) = ifelse(isless(y, x), x, y)
+min(x::TPS64, y::TPS64) = ifelse(isless(y, x), y, x)
+minmax(x::TPS64, y::TPS64) = ifelse(isless(y, x), (y, x), (x, y))
+for f in (:max, :min, :minmax)
+  @eval $f(x::TPS64, y::BaseReal) = $f(x, like(x, y))
+  @eval $f(x::BaseReal, y::TPS64) = $f(like(y, x), y)
+end
+isapprox(x::TPS, y::Union{BaseReal,Complex{<:BaseReal}}; kwargs...) = isapprox(x, like(x, y); kwargs...)
+isapprox(x::Union{BaseReal,Complex{<:BaseReal}}, y::TPS; kwargs...) = isapprox(like(y, x), y; kwargs...)
+isapprox(x::TPS, y::TPS; kwargs...) = invoke(isapprox, Tuple{Number,Number}, x, y; kwargs...)
+sign(t::TPS64) = t > 0 ? one(t) : (t < 0 ? -one(t) : zero(t))
+deg2rad(t::TPS) = t*(pi/180)
+rad2deg(t::TPS) = t*(180/pi)
+
+# Three arguments, at least one a TPS64: all combinations
+for (X, Y, Z) in ((:TPS64, :BaseReal, :BaseReal), (:BaseReal, :TPS64, :BaseReal), 
+                  (:BaseReal, :BaseReal, :TPS64), (:TPS64, :TPS64, :BaseReal), 
+                  (:TPS64, :BaseReal, :TPS64), (:BaseReal, :TPS64, :TPS64), (:TPS64, :TPS64, :TPS64))
+@eval begin
+muladd(x::$X, y::$Y, z::$Z) = x*y + z
+function clamp(x::$X, lo::$Y, hi::$Z)
+  t = x isa TPS64 ? x : (lo isa TPS64 ? lo : hi)
+  return ifelse(x > hi, like(t, hi), ifelse(x < lo, like(t, lo), like(t, x)))
+end
+end
+end
+
 isinf(t1::TPS) = isinf(geti(t1, 0))
 isnan(t1::TPS) = isnan(geti(t1, 0))
 isfinite(t1::TPS) = isfinite(geti(t1, 0))
