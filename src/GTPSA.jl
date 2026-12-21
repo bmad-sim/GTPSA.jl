@@ -79,24 +79,7 @@ import Base:  +,
               delete!,
               deepcopy_internal,
               float,
-              sincos,
-              max,
-              min,
-              minmax,
-              sign,
-              deg2rad,
-              rad2deg,
-              muladd,
-              clamp,
-              isapprox,
-              exp2,
-              exp10,
-              expm1,
-              log2,
-              log1p,
-              cbrt,
-              sinpi,
-              cospi
+              sincos
 
 import LinearAlgebra
 import LinearAlgebra: norm
