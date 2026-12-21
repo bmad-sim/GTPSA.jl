@@ -6,9 +6,9 @@ version = "2.0.0"
 [deps]
 GTPSA_jll = "a4739e29-4b97-5c0b-bbcf-46f08034c990"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
-MacroTools = "1914dd2f-81c6-5fcd-8719-6d5c9610ff09"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+TPSAInterface = "575459ea-959c-4603-9b15-d63fb6693033"
 
 [weakdeps]
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
@@ -21,9 +21,9 @@ GTPSAReverseDiffExt = "ReverseDiff"
 [compat]
 ForwardDiff = "1"
 GTPSA_jll = "2"
-MacroTools = "0.5.16"
 ReverseDiff = "1"
 SpecialFunctions = "2"
+TPSAInterface = "0.4"
 julia = "1.10"
 
 [extras]

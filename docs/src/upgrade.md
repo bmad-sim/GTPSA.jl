@@ -81,10 +81,13 @@ The comparison operators now work as for the `Dual` numbers of `ForwardDiff.jl`:
 
 To compare only the scalar parts, use `scalar(a) == scalar(b)`. Comparing `TPS`s with different `Descriptor`s is an error. `<` and `isless` are not defined for `ComplexTPS64`, as for `Complex`.
 
-## `@FastGTPSA`
+## `@FastGTPSA` is `@FastTPSA`
 
-- The temporaries are owned by each task, so `@FastGTPSA` can be used in any number of tasks and threads. The first evaluation in a task allocates the temporaries it needs.
+- The macros are `@FastTPSA`/`@FastTPSA!` of TPSAInterface.jl (a dependency of GTPSA, which exports them; `@FastGTPSA`/`@FastGTPSA!` are aliases). They work for the TPSs of any package implementing TPSAInterface.
+- For any other type the expression is evaluated exactly as written: the leaves (variables, indexing, calls of other functions) are evaluated first, from left to right, and the type decides at compile time whether the operations use the temporaries. (Before, every operation went through a wrapper function, also for numbers.)
+- The temporaries are owned by each task, so the macros can be used in any number of tasks and threads. The first evaluation in a task allocates the temporaries it needs. After an error, the temporaries are given back.
 - Broadcasted expressions (with `f.(x)`, `.+`, `.=` or `@.`) are no longer rewritten: they are evaluated as usual.
+- `TPS64 <: TPSAInterface.AbstractRealTPS` and `ComplexTPS64 <: TPSAInterface.AbstractComplexTPS`.
 
 ## Other changes
 

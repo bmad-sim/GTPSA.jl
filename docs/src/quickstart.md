@@ -263,11 +263,11 @@ print(g)
 print(h)
 ```
 
-## `@FastGTPSA`/`@FastGTPSA!` Macros
+## `@FastTPSA`/`@FastTPSA!` Macros
 
-The macros [`@FastGTPSA`/`@FastGTPSA!`](@ref fastgtpsa) can be used to speed up evaluation of expressions that may contain `TPS`s. **Both macros are completely transparent to all other types, so they can be prepended to any existing expressions while still maintaining type-generic code.** Any functions in the expression that are not overloaded by GTPSA will be ignored. Both macros do **NOT** use any `-ffast-math` business (so still IEEE compliant), but instead will use a stack of temporaries owned by the current task for any temporaries that may be generated during evaluation of the expression.
+The macros [`@FastTPSA`/`@FastTPSA!`](@ref fastgtpsa) of TPSAInterface.jl, exported by GTPSA, can be used to speed up evaluation of expressions that may contain `TPS`s (`@FastGTPSA`/`@FastGTPSA!` are aliases). **For any other type the expression is evaluated exactly as written, so they can be prepended to any existing expressions while still maintaining type-generic code.** Both macros do **NOT** use any `-ffast-math` business (so still IEEE compliant), but instead will use a stack of temporaries owned by the current task for any temporaries that may be generated during evaluation of the expression.
 
-The first macro, `@FastGTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires one allocation), instead of a `TPS` for every temporary:
+The first macro, `@FastTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires one allocation), instead of a `TPS` for every temporary:
 
 ```@repl
 using GTPSA, BenchmarkTools
@@ -276,16 +276,16 @@ d = Descriptor(3, 7);  Δx = vars(d);
 
 @btime $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
 
-@btime @FastGTPSA $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
+@btime @FastTPSA $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
 
 y = rand(3); # transparent to non-TPS types
 
 @btime $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
 
-@btime @FastGTPSA $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
+@btime @FastTPSA $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
 ```
 
-The second macro, `@FastGTPSA!` can be prepended to the left-hand side of an assignment, and will fill a preallocated `TPS` with the result of an expression. `@FastGTPSA!` will calculate a `TPS` expression with _zero_ allocations, and will still have no impact if a non-TPS type (even if immutable) is used. The only requirement is that all symbols in the expression are defined:
+The second macro, `@FastTPSA!` can be prepended to the left-hand side of an assignment, and will fill a preallocated `TPS` with the result of an expression. `@FastTPSA!` will calculate a `TPS` expression with _zero_ allocations, and will still have no impact if a non-TPS type (even if immutable) is used. The only requirement is that all symbols in the expression are defined:
 
 ```@repl
 using GTPSA, BenchmarkTools # hide
@@ -293,14 +293,14 @@ d = Descriptor(3, 7); Δx = vars(d); # hide
 
 t = ComplexTPS64(); # pre-allocate
 
-@btime @FastGTPSA! $t = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im; 
+@btime @FastTPSA! $t = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im; 
 
 y = rand(3); @gensym z; # transparent to non-TPS types
 
-@btime @FastGTPSA! $z = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
+@btime @FastTPSA! $z = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
 ```
 
-Both `@FastGTPSA` and `@FastGTPSA!` can also be prepended to a block of code, in which case they are applied to each assignment in the block:
+Both `@FastTPSA` and `@FastTPSA!` can also be prepended to a block of code, in which case they are applied to each assignment in the block:
 
 ```@repl
 using GTPSA, BenchmarkTools # hide
@@ -308,7 +308,7 @@ d = Descriptor(3, 7); Δx = vars(d);
 
 y = rand(3);
 
-@btime @FastGTPSA begin
+@btime @FastTPSA begin
         t1 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         t2 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         z  = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
@@ -316,7 +316,7 @@ y = rand(3);
 
 t3 = ComplexTPS64(); t4 = ComplexTPS64(); @gensym w;
 
-@btime @FastGTPSA! begin
+@btime @FastTPSA! begin
         $t3 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         $t4 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         $w  = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;

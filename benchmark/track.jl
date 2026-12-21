@@ -32,14 +32,15 @@ using BenchmarkTools: @btime, @benchmark
 # GTPSA:                  473.917 μs (19129 allocations: 4.84 MiB)
 # ForwardDiff:            158.208 μs (1520 allocations: 1.10 MiB)
 #
-# Note that @FastGTPSA is transparent to all types except TPS types, so it can be
+# (measured with @FastGTPSA of GTPSA 1, which is TPSAInterface's @FastTPSA since GTPSA 2)
+# Note that @FastTPSA is transparent to all types except TPS types, so it can be
 # inserted into functions while still maintaining generic code, as shown here.
 
 function track_qf(z0, k1, hkick)
   z = Vector{promote_type(eltype(z0),typeof(k1),typeof(hkick))}(undef, length(z0))
   lbend=0.1
   
-  @FastGTPSA begin
+  @FastTPSA begin
   L  = 0.5/(1.0+z0[6])
   h  = -L*(z0[2]^2+k1*z0[1]^2+ z0[4]^2-k1*z0[3]^2)/(1.0+z0[6])/2.0
   z[1] = cos(sqrt(k1)*L)*z0[1]+1/sqrt(k1)*sin(sqrt(k1)*L)*z0[2]
@@ -56,7 +57,7 @@ end
 function track_qd(z0, k1, vkick)
   z = Vector{promote_type(eltype(z0),typeof(k1),typeof(vkick))}(undef, length(z0))
 
-  @FastGTPSA begin
+  @FastTPSA begin
   L  = 0.5/(1.0+z0[6])
   h  = -L*(z0[2]^2-k1*z0[1]^2+z0[4]^2+k1*z0[3]^2)/(1.0+z0[6])/2.0
   z[1] = cosh(sqrt(k1)*L)*z0[1]+1/sqrt(k1)*sinh(sqrt(k1)*L)*z0[2]
@@ -74,7 +75,7 @@ function track_drift(z0)
   z = Vector{eltype(z0)}(undef, length(z0))
 
   L = 0.75
-  @FastGTPSA begin
+  @FastTPSA begin
   z[1] = z0[1]+z0[2]*L/(1.0+z0[6])
   z[2] = z0[2]
   z[3] = z0[3]+z0[4]*L/(1.0+z0[6])
@@ -92,14 +93,14 @@ function track_cav(z0)
   z[3] = z0[3]
   z[4] = z0[4]
   z[5] = z0[5]
-  z[6] = @FastGTPSA z0[6]+0.0001*z0[5]
+  z[6] = @FastTPSA z0[6]+0.0001*z0[5]
   return z
 end
 
 function track_sextupole(z0, k2l)
   z = Vector{promote_type(eltype(z0),typeof(k2l))}(undef, length(z0))
 
-  @FastGTPSA begin
+  @FastTPSA begin
   z[1] = z0[1]
   z[2] = z0[2]-k2l*(z0[1]^2-z0[3]^2)
   z[3] = z0[3]

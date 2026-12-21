@@ -11,6 +11,7 @@ BenchmarkTools.DEFAULT_PARAMETERS.samples = 1
 
 include("test_dynamic.jl")
 include("test_static.jl")
+include("fast_tpsa.jl")
 
 @testset "Compare with MAD" begin
   include("compare_MAD.jl")

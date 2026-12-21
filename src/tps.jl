@@ -19,16 +19,16 @@ else
 end
 
 #=
-    `struct TPS64{D} <: Real`
-    `struct ComplexTPS64{D} <: Number`
+    `struct TPS64{D} <: TPSAInterface.AbstractRealTPS` (a `Real`)
+    `struct ComplexTPS64{D} <: TPSAInterface.AbstractComplexTPS` (a `Number`)
 
 Structs representing a truncated power series with `Float64` and `ComplexF64` coefficients
 respectively. `D` is `GTPSA.Dynamic` for dynamic `Descriptor` resolution, or the `Descriptor`
 for static resolution. The field `m` is the memory of the C struct (`TPSHeader`, then the 
 coefficients up to the max order), allocated by Julia and initialized by the C library.
 =#
-for (TPST, T, S, init) in ((:TPS64, :Float64, :Real, :mad_tpsa_init!), 
-                           (:ComplexTPS64, :ComplexF64, :Number, :mad_ctpsa_init!))
+for (TPST, T, S, init) in ((:TPS64, :Float64, :(TI.AbstractRealTPS), :mad_tpsa_init!), 
+                           (:ComplexTPS64, :ComplexF64, :(TI.AbstractComplexTPS), :mad_ctpsa_init!))
 @eval begin
 
 struct $TPST{D} <: $S

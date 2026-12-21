@@ -281,7 +281,7 @@ end
 __t_complex(a) = complex(a)
 __t_complex(a,b) = complex(a,b)
 
-# hypot not supported by @FastGTPSA yet
+# (hypot: no temporary version)
 
 # normTPS too
 __t_normTPS(t1::TempTPS{Float64})    = (nrm = mad_tpsa_nrm(t1); rel_temp!(t1); return nrm)

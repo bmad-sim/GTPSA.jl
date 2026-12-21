@@ -45,8 +45,8 @@ end
     struct TempTPS{T<:Union{Float64,ComplexF64},D}
 
 This is for internal use only. `TempTPS` is a temporary `TPS`, taken from a stack of 
-temporaries of the current task. When using the `@FastGTPSA` macro, all temporaries generated 
-will be used from this stack, which grows as needed. "Constructors" of this type simply take 
+temporaries of the current task. `TPSAInterface.@FastTPSA` uses them for GTPSA's TPSs (in 
+TPSAInterface's GTPSA extension); the stack grows as needed. "Constructors" of this type simply take 
 a temporary from the stack, and "Destructors" (which must be manually called because this is 
 immutable) release it.
 
@@ -90,9 +90,9 @@ end
     GTPSA.cleartemps!(d::Descriptor=GTPSA.desc_current)
 
 Clears the stack of temporaries of the current task for the `Descriptor`. This is necessary 
-to run if `GTPSA.checktemps(d::Descriptor=GTPSA.desc_current)` returns `false`; this occurs if 
-an error is thrown during evaluation of an expression using `@FastGTPSA` or `@FastGTPSA!`, and 
-the Julia session is not terminated.
+to run if `GTPSA.checktemps(d::Descriptor=GTPSA.desc_current)` returns `false`, which 
+`TPSAInterface.@FastTPSA` avoids (it gives the temporaries back after an exception), but code 
+that takes temporaries itself may not.
 """
 function cleartemps!(d::Descriptor=GTPSA.desc_current)
   d.desc == C_NULL && return
@@ -106,9 +106,8 @@ end
     GTPSA.checktemps(d::Descriptor=GTPSA.desc_current)
 
 Sanity check of the stack of temporaries of the current task for the `Descriptor`, used by 
-`@FastGTPSA`. Returns `true` if everything is OK, else `false` in which case 
-`GTPSA.cleartemps!(d::Descriptor=GTPSA.desc_current)` should be run. This may occur if an 
-error is thrown during evaluation of an expression using `@FastGTPSA` or `@FastGTPSA!`.
+`TPSAInterface.@FastTPSA`. Returns `true` if no temporary is taken, else `false`, in which case 
+`GTPSA.cleartemps!(d::Descriptor=GTPSA.desc_current)` should be run.
 """
 function checktemps(d::Descriptor=GTPSA.desc_current)
   d.desc == C_NULL && return false
