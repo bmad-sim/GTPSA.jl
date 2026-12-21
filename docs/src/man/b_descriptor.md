@@ -19,6 +19,8 @@ GTPSA.desc_current = d # Used in dynamic Descriptor resolution
 
 `GTPSA.varsord(d)`, `GTPSA.prmsord(d)` and `GTPSA.totalord(d)` return `vo`, `po` and `to` of a `Descriptor` or of a `TPS`.
 
+With any of these truncations, the monomials a `Descriptor` keeps include every divisor of each of them, so sums, products and functions of TPSs are exact for all the monomials it keeps. A derivative or a quotient by a variable lacks the terms that come from monomials it drops (they are 0). A composition (or inverse) of maps is exact if the substitution maps no dropped monomial to a kept one; otherwise dropped terms contribute to kept ones. E.g. with `no=[2, 4]`, `x → x + 0.5y^2` turns the dropped `x^3` into `x^2 y^2`, which is kept (0.17 instead of 0.47 in one example); with only a total order, a scalar part of the substituted map does the same; and with `vo < to`, `x → x + f(k)` (e.g. a fixed point that depends on the parameters `k`) makes the terms above total order `vo` wrong.
+
 -----
 
 `GTPSA.desc_current` is a global variable that is set each time a user creates a new `Descriptor`, and can also be set manually by a user. `GTPSA.desc_current` defines the `Descriptor` to use when [dynamic `Descriptor` resolution](@ref descmodes) is used and a `Descriptor` cannot be inferred, e.g. when calling `TPS(a)` where `a` is not a `TPS`. 
