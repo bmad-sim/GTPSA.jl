@@ -15,7 +15,9 @@ Alias of `@FastTPSA!` (of TPSAInterface, exported by GTPSA).
 const var"@FastGTPSA!" = var"@FastTPSA!"
 
 # A temporary as a new TPS, and copied into the TPS t (for TPSAInterface's GTPSA backend)
+# (not inlined, as the constructor: the result of every expression of @FastTPSA)
 function to_TPS(t1::TempTPS{T,D}) where {T,D}
+  @static VERSION >= v"1.11" && @noinline
   t = tpstype(t1)(t1.p.d, getmo(t1))
   copy!(t,t1)
   rel_temp!(t1)

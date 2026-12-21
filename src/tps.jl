@@ -34,8 +34,11 @@ for (TPST, T, S, init) in ((:TPS64, :Float64, :(TI.AbstractRealTPS), :mad_tpsa_i
 struct $TPST{D} <: $S
   m::TPSBuffer{$T}
   
-  # Zero TPS with Descriptor d and max order mo (for internal use)
+  # Zero TPS with Descriptor d and max order mo (for internal use). Not inlined: every operation
+  # that makes a TPS calls it, and inlined (allocation, checks, C init) it makes the native code of
+  # BeamTracking's TPS kernels 50% larger and slower to compile (not on 1.10: nothing to gain)
   function $TPST{D}(d::Ptr{Desc}, mo::UInt8) where {D}
+    @static VERSION >= v"1.11" && @noinline
     d != C_NULL || error("No Descriptor defined!")
     mo = min(mo, unsafe_load(d).mo)
     nc = unsafe_load(unsafe_load(d).ord2idx, mo+2)
