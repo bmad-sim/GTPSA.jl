@@ -379,14 +379,13 @@ end
 Composes the `TPS` (map) functions `m2 ∘ m1`
 
 # Arguments
-- `m2::Union{AbstractArray{<:TPS{D}},TPS{D}}`
-- `m1::Union{AbstractArray{<:TPS{D}},TPS{D}}`
+- `m2::Union{AbstractArray{<:TPS},TPS}`
+- `m1::Union{AbstractArray{<:TPS},TPS}`
 
 `Compose` can also be called by "calling" `m2` with `m1`, e.g. `m2(m1)`, or using the 
 composition operator `m2 ∘ m1`.
 """
-function compose(m2::Union{AbstractArray{<:TPS{D}},TPS{D}},
-                 m1::Union{AbstractArray{<:TPS{D}},TPS{D}}) where {D}
+function compose(m2::Union{AbstractArray{<:TPS},TPS}, m1::Union{AbstractArray{<:TPS},TPS})
   T = promote_type(eltype(m1), eltype(m2))
   T == eltype(m1) ? m1prom = m1 : m1prom = T.(m1)
   T == eltype(m2) ? m2prom = m2 : m2prom = T.(m2)
@@ -395,8 +394,7 @@ function compose(m2::Union{AbstractArray{<:TPS{D}},TPS{D}},
   return m
 end
 
-∘(m2::Union{AbstractArray{<:TPS{D}},TPS{D}}, m1::Union{AbstractArray{<:TPS{D}},TPS{D}}) where {D} =
-  compose(m2, m1)
+∘(m2::Union{AbstractArray{<:TPS},TPS}, m1::Union{AbstractArray{<:TPS},TPS}) = compose(m2, m1)
 
 (f::TPS)(g::AbstractArray{<:TPS}) = compose(f, g)
 (f::TPS)(g::TPS) = compose(f, g)

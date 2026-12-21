@@ -6435,3 +6435,15 @@ end
   # (deg2rad and rad2deg of a Real recursed forever)
   @test deg2rad(x[1] + 30) ≈ x[1]*(pi/180) + pi/6 && rad2deg(complex(x[1])) == x[1]*(180/pi)
 end
+
+@testset "Dynamic: Arrays with the abstract element type TPS64" begin
+  # (TPS64[...] and Array{TPS64}(undef, n) have the abstract eltype since GTPSA 2)
+  d = Descriptor(2, 2)
+  x = vars(d)
+  a, b = TPS64[x[1], x[2]], [x[1]^2 + x[2], x[2]]
+  @test promote_type(TPS64, TPS64{GTPSA.Dynamic}) == TPS64{GTPSA.Dynamic}
+  @test promote_type(ComplexTPS64, TPS64{GTPSA.Dynamic}) == ComplexTPS64{GTPSA.Dynamic}
+  @test eltype(vcat(a, b)) == TPS64{GTPSA.Dynamic} && vcat(a, b) == [x; b]
+  @test compose(b, a) == b && compose(a, b) == b && compose(a, a) == x && (b ∘ a) == b
+  @test compose(TPS64[b...], a) == b
+end

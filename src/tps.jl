@@ -234,7 +234,8 @@ promote_rule(::Type{BigFloat}, ::Type{TPS64{D}}) where {D} = TPS64{D}
 
 for TPST in (:TPS64, :ComplexTPS64)
 @eval begin
-promote_rule(::Type{$TPST}, ::Type{G}) where {G} = promote_rule($TPST{Dynamic}, G)
+# (promote_type: with G = $TPST{Dynamic}, promote_rule would be the error rule of two modes)
+promote_rule(::Type{$TPST}, ::Type{G}) where {G} = promote_type($TPST{Dynamic}, G)
 promote_rule(::Type{G}, ::Type{$TPST}) where {G<:Rational} = promote_rule(G, $TPST{Dynamic})
 promote_rule(::Type{G}, ::Type{$TPST}) where {G<:AbstractIrrational} = promote_rule(G, $TPST{Dynamic})
 end
