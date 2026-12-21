@@ -88,8 +88,11 @@ coef(x, i) = x isa TPSType ? geti(x, i) : (i == 0 ? x : zero(x))
 
 isequal_number(a, b) = iszero(a) && iszero(b)
 
-cmp_tps(::typeof(==), x, y) = firstdiff(==, ==, x, y) < 0
-cmp_tps(::typeof(isequal), x, y) = 
+# (TPSs of different Descriptors are not equal, so that they can be keys of a Dict or a Set; 
+# ordering them is an error)
+samedesc(x, y) = !(x isa TPSType && y isa TPSType) || getdesc(x) == getdesc(y)
+cmp_tps(::typeof(==), x, y) = samedesc(x, y) && firstdiff(==, ==, x, y) < 0
+cmp_tps(::typeof(isequal), x, y) = samedesc(x, y) &&
   firstdiff(isequal, x isa TPSType && y isa TPSType ? isequal : isequal_number, x, y) < 0
 cmp_tps(::typeof(<), x, y) = (i = firstdiff(==, ==, x, y); i >= 0 && coef(x, i) < coef(y, i))
 cmp_tps(::typeof(<=), x, y) = (i = firstdiff(==, ==, x, y); i < 0 || coef(x, i) < coef(y, i))
@@ -126,9 +129,15 @@ for f in (:max, :min, :minmax)
   @eval $f(x::TPS64, y::BaseReal) = $f(x, like(x, y))
   @eval $f(x::BaseReal, y::TPS64) = $f(like(y, x), y)
 end
-isapprox(x::TPS, y::Union{BaseReal,Complex{<:BaseReal}}; kwargs...) = isapprox(x, like(x, y); kwargs...)
-isapprox(x::Union{BaseReal,Complex{<:BaseReal}}, y::TPS; kwargs...) = isapprox(like(y, x), y; kwargs...)
+# (Base's isapprox, with promote(x, y) replaced: the number itself is used in x - y)
+isapprox(x::TPS, y::Union{BaseReal,Complex{<:BaseReal}}; kwargs...) = isapprox_tps(x, y, x, like(x, y); kwargs...)
+isapprox(x::Union{BaseReal,Complex{<:BaseReal}}, y::TPS; kwargs...) = isapprox_tps(x, y, like(y, x), y; kwargs...)
 isapprox(x::TPS, y::TPS; kwargs...) = invoke(isapprox, Tuple{Number,Number}, x, y; kwargs...)
+function isapprox_tps(x, y, x′, y′; atol::Real=0, rtol::Real=Base.rtoldefault(x,y,atol),
+                      nans::Bool=false, norm::Function=abs)
+  return x == y || (isfinite(x) && isfinite(y) && norm(x-y) <= max(atol, rtol*max(norm(x′), norm(y′)))) ||
+         (nans && isnan(x) && isnan(y))
+end
 sign(t::TPS64) = t > 0 ? one(t) : (t < 0 ? -one(t) : zero(t))
 deg2rad(t::TPS) = t*(pi/180)
 rad2deg(t::TPS) = t*(180/pi)

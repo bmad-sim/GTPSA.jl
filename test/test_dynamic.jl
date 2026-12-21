@@ -6237,7 +6237,9 @@ end
             for a in cases, b in nums, op in ops)
   t = mk(1.0, 2.0, 0.0)
   @test hash(t) == hash(copy(t)) == hash(1.0) && length(Dict(t => 1, copy(t) => 2)) == 1
-  @test_throws ErrorException mk(1.0, 0.0, 0.0) == TPS64(1.0, Descriptor(2, 2))
+  # (TPSs of different Descriptors are not equal, ordering them is an error)
+  @test mk(1.0, 0.0, 0.0) != TPS64(1.0, Descriptor(2, 2))
+  @test_throws ErrorException mk(1.0, 0.0, 0.0) < TPS64(1.0, Descriptor(2, 2))
   # No method ambiguities with Base
   isbase(m) = m.module == Core || startswith(string(m.module), "Base")
   @test isempty(filter(m -> isbase(m[1]) || isbase(m[2]), Test.detect_ambiguities(GTPSA)))
@@ -6476,4 +6478,15 @@ end
     d = Descriptor(args...; kw...)
     @test eval(Meta.parse(sprint(show, d))) == d
   end
+end
+
+@testset "Dynamic: TPSs of different Descriptors are not equal" begin
+  d1, d2 = Descriptor(2, 2), Descriptor(3, 2)
+  t1, t2 = TPS64(1.0, d1), TPS64(1.0, d2)
+  @test t1 != t2 && !isequal(t1, t2) && hash(t1) == hash(t2)
+  # (a number is equal to both: as for Duals, a number compares as a TPS with only a scalar part)
+  @test length(Set([t1, t2])) == 2 && length(unique([t1, t2, TPS64(1.0, d1)])) == 2
+  @test_throws "different Descriptors" t1 < t2
+  @test_throws "different Descriptors" isless(t1, t2)
+  @test t1 == TPS64(1.0, d1) == 1.0 && isequal(t2, 1.0)
 end
