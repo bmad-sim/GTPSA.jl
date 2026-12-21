@@ -46,6 +46,8 @@ monomial(t::TPS, idx::Tuple{Union{Tuple,AbstractVector}}, ::Tuple{}) = monorders
   length(idx) + length(prms) <= 8 || return slicemono(t, idx, prms, 0x0)
   nv = numvars(t)
   p = sortpairs((map(p->cpair(p, 0), idx)..., map(p->cpair(p, nv), prms)...))
+  i = firstdup(p)
+  i == 0 || error("Order of variable/parameter $i specified more than once")
   return MonoRef(Ref(flatpairs(p)))
 end
 monomial(t::TPS, ::Tuple{}, ::Tuple{}) = indexerror()
@@ -67,6 +69,10 @@ sortpairs(p::Tuple) = insertpair(first(p), sortpairs(Base.tail(p)))
 insertpair(p, ::Tuple{}) = (p,)
 insertpair(p, s::Tuple) =
   p.first <= first(s).first ? (p, s...) : (first(s), insertpair(p, Base.tail(s))...)
+# The first variable/parameter given twice in sorted pairs, or 0
+firstdup(::Tuple{}) = 0
+firstdup(::Tuple{Any}) = 0
+firstdup(p::Tuple) = first(p).first == p[2].first ? Int(first(p).first) : firstdup(Base.tail(p))
 flatpairs(::Tuple{}) = ()
 flatpairs(p::Tuple) = (first(p).first, first(p).second, flatpairs(Base.tail(p))...)
 

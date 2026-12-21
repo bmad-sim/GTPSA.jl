@@ -6447,3 +6447,16 @@ end
   @test compose(b, a) == b && compose(a, b) == b && compose(a, a) == x && (b ∘ a) == b
   @test compose(TPS64[b...], a) == b
 end
+
+@testset "Dynamic: Pairs: numbering of variables and parameters, one given twice" begin
+  d = Descriptor(2, 3; np=1, po=2)
+  x, k = vars(d), prms(d)
+  t = 1 + 2x[1] + 3x[1]^2 + 5k[1] + 7k[1]^2 + 11x[1]*k[1]
+  # (a number above nv is a parameter)
+  @test t[3=>1] == t[prms=1=>1] == t[(0,0,1)] == 5 && t[1=>1, 3=>1] == 11 && t[3=>2] == 7
+  @test_throws GTPSA.GTPSAError t[4=>1]
+  for idx in ((1=>1, 1=>1), (1=>1, 2=>0, 1=>1), Tuple(i == 3 ? (1=>1) : (2=>0) for i in 1:9))
+    @test_throws "specified more than once" t[idx...]
+  end
+  @test_throws "specified more than once" t[3=>1, prms=1=>1]
+end
