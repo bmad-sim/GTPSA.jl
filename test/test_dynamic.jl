@@ -6401,3 +6401,17 @@ end
     @test compose(mz, z) == mz && compose!(zero.(mz), mz, z) == mz
   end
 end
+
+@testset "Dynamic: Promotion with every number type of Base" begin
+  D = GTPSA.Dynamic
+  # (the concrete subtypes of Real in Base, and some complex ones)
+  Ts = (Bool, Int8, Int16, Int32, Int64, Int128, UInt8, UInt16, UInt32, UInt64, UInt128, BigInt,
+        Float16, Float32, Float64, BigFloat, Rational{Int}, Irrational{:π}, Complex{BigFloat},
+        Complex{Float32}, Complex{Int})
+  for T in Ts, P in (TPS64{D}, ComplexTPS64{D})
+    R = T <: Real && P <: TPS64 ? TPS64{D} : ComplexTPS64{D}
+    @test promote_type(P, T) == R && promote_type(T, P) == R
+  end
+  x = vars(Descriptor(2, 2))
+  @test big(2.0)*x[1] == 2*x[1] && x[1] + big(1)/3 == x[1] + 1/3
+end

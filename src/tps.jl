@@ -229,6 +229,8 @@ promote_rule(::Type{T}, ::Type{TPS64{D}}) where {T<:AbstractIrrational,D} = TPS6
 promote_rule(::Type{T}, ::Type{ComplexTPS64{D}}) where {T<:AbstractIrrational,D} = ComplexTPS64{D}
 promote_rule(::Type{T}, ::Type{TPS64{D}}) where {T<:Rational,D} = TPS64{D}
 promote_rule(::Type{T}, ::Type{ComplexTPS64{D}}) where {T<:Rational,D} = ComplexTPS64{D}
+# (Base's promote_rule(BigFloat, <:Real) = BigFloat and the one of TPS64 with a Real recurse)
+promote_rule(::Type{BigFloat}, ::Type{TPS64{D}}) where {D} = TPS64{D}
 
 for TPST in (:TPS64, :ComplexTPS64)
 @eval begin
