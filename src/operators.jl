@@ -228,6 +228,23 @@ for t = (:unit, :sqrt, :exp, :log, :sin, :cos, :tan, :cot, :sinh, :cosh, :tanh, 
 end
 end
 
+# --- Functions of Base without a C function ---
+# (else Base's methods for Real numbers call them with float(t), which is t: a MethodError). 
+# Written with the scalar part s and the rest u = t - s (whose scalar part is exactly 0), so that 
+# the scalar part is Base's function of s
+exp2(t1::TPS) = (s = geti(t1, 0); exp2(s)*exp((t1 - s)*log(2)))
+exp10(t1::TPS) = (s = geti(t1, 0); exp10(s)*exp((t1 - s)*log(10)))
+expm1(t1::TPS) = (s = geti(t1, 0); expm1(s) + exp(s)*(exp(t1 - s) - 1))
+log2(t1::TPS) = (s = geti(t1, 0); log2(s) + log(1 + (t1 - s)/s)/log(2))
+log1p(t1::TPS) = (s = geti(t1, 0); log1p(s) + log(1 + (t1 - s)/(1 + s)))
+function cbrt(t1::TPS64)
+  s = geti(t1, 0)
+  s == 0 && throw(GTPSAError("invalid domain cbrt of a TPS with zero scalar part"))
+  return cbrt(s)*(1 + (t1 - s)/s)^(1/3)
+end
+sinpi(t1::TPS) = (s = geti(t1, 0); u = pi*(t1 - s); sinpi(s)*cos(u) + cospi(s)*sin(u))
+cospi(t1::TPS) = (s = geti(t1, 0); u = pi*(t1 - s); cospi(s)*cos(u) - sinpi(s)*sin(u))
+
 # --- atan2 ---
 atan(t1::TPS64{D}, t2::TPS64{D}) where {D} = (t = zero(t1); atan!(t, t1, t2); return t)
 atan(t1::TPS64, a::Real) = (t = zero(t1); t[0] = a; atan!(t, t1, t);  return t)

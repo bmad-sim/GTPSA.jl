@@ -88,7 +88,15 @@ import Base:  +,
               rad2deg,
               muladd,
               clamp,
-              isapprox
+              isapprox,
+              exp2,
+              exp10,
+              expm1,
+              log2,
+              log1p,
+              cbrt,
+              sinpi,
+              cospi
 
 import LinearAlgebra: norm
 import SpecialFunctions: erf, erfc, erfi, erfcx

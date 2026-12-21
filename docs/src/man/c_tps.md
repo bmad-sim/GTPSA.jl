@@ -50,7 +50,7 @@ t3_2 = ComplexTPS64(t1_1, d10) # Promotes and changes Descriptor
 ```
 
 ## Static `Descriptor` Resolution
-`t = TPS64{descriptor}([number|tps])` constructs a new `TPS64` using `descriptor`, equal to `number` or a copy of `tps` if provided. If `tps` has a different `Descriptor`, then this will change the `Descriptor` granted the number of variables + parameters are equivalent.
+`t = TPS64{descriptor}([number|tps])` constructs a new `TPS64` using `descriptor`, equal to `number` or a copy of `tps` if provided. If `tps` has a different `Descriptor`, then this will change the `Descriptor`: the i-th variable/parameter of `tps` becomes the i-th of the new `TPS` (the parameters are numbered after the variables, so with more variables a parameter becomes a variable), and the monomials that `descriptor` does not have are dropped.
 
 ### Examples
 ```@repl desc3

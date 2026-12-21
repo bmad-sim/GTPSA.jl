@@ -6490,3 +6490,25 @@ end
   @test_throws "different Descriptors" isless(t1, t2)
   @test t1 == TPS64(1.0, d1) == 1.0 && isequal(t2, 1.0)
 end
+
+@testset "Dynamic: exp2, exp10, expm1, log2, log1p, cbrt, sinpi, cospi" begin
+  co(t) = [t[i] for i in 0:GTPSA.numcoefs(t)-1]
+  err(a, b) = maximum(abs, co(a) .- co(b))/max(1, maximum(abs, co(b)))
+  d = Descriptor(2, 5)
+  x = vars(d)
+  for c in (1.0, 1.0 + 0.3im), s in (0.3, 2.5)
+    t = s + c*(x[1] + 0.5x[2] - 0.2x[1]*x[2])
+    for (f, g) in ((exp2, t -> 2^t), (exp10, t -> 10^t), (expm1, t -> exp(t) - 1), 
+                   (log2, t -> log(t)/log(2)), (log1p, t -> log(1 + t)), (sinpi, t -> sin(pi*t)), 
+                   (cospi, t -> cos(pi*t)))
+      @test f(t)[0] == f(t[0]) && err(f(t), g(t)) < 1e-13
+    end
+    c == 1 && @test cbrt(t)[0] == cbrt(s) && err(cbrt(t)^3, t) < 1e-13 && err(cbrt(-t)^3, -t) < 1e-13
+  end
+  # The scalar part as Base's where the plain forms lose it
+  t = 1e-10 + x[1]
+  @test log1p(t)[0] == log1p(1e-10) && expm1(t)[0] == expm1(1e-10) && log(1 + t)[0] != log1p(1e-10)
+  @test log1p(t)[1] ≈ 1/(1 + 1e-10) && expm1(t)[1] ≈ exp(1e-10)
+  @test sinpi(1 + x[1])[0] == 0 && sin(pi*(1 + x[1]))[0] != 0 && cospi(0.5 + x[1])[0] == 0
+  @test_throws GTPSA.GTPSAError cbrt(x[1])
+end

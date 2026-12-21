@@ -16,7 +16,9 @@ normTPS(t1::ComplexTPS) = mad_ctpsa_nrm(t1)
 
 General function for setting a TPS `t` equal to `t1`. If `change` is `true`, then `t` and `t1` can 
 have different `Descriptor`s: the i-th variable/parameter of `t1` becomes the i-th of `t`, and 
-monomials that the `Descriptor` of `t` does not have are removed.
+monomials that the `Descriptor` of `t` does not have are removed. The variables and parameters are 
+numbered together (the parameters after the variables), so with more variables in `t` a parameter 
+of `t1` becomes a variable of `t`.
 """
 function setTPS!(t::TPS, t1::Number; change::Bool=false) 
   if !(t1 isa TPS) # just a regular number
