@@ -6512,3 +6512,22 @@ end
   @test sinpi(1 + x[1])[0] == 0 && sin(pi*(1 + x[1]))[0] != 0 && cospi(0.5 + x[1])[0] == 0
   @test_throws GTPSA.GTPSAError cbrt(x[1])
 end
+
+@testset "Dynamic: Inverse and partial inverse of singular maps" begin
+  # (the C library returned a least-squares solution with only a warning)
+  d = Descriptor(3, 3; np=1)
+  x, k = vars(d), prms(d)[1]
+  sing = [x[1] + x[2] + x[3]^2, 2x[1] + 2x[2], x[3] + k*x[1], k] # x1, x2 only as x1 + x2
+  @test_throws "singular" inv(sing)
+  @test_throws "singular" inv(complex.(sing))
+  # Partial inverse: the block of the variables solved for decides
+  m = zero.(sing)
+  @test_throws "singular" GTPSA.pminv!(4, sing, 3, m, [1, 1, 0, 0])
+  GTPSA.pminv!(4, sing, 3, m, [1, 0, 1, 0]) # (block of x1, x3: invertible)
+  # m gives x1, y2, x3 from y1, x2, y3: back through sing
+  y = [m[1], x[2], m[3], k]
+  @test maximum(i -> GTPSA.normTPS(compose(sing[i], y) - x[i]), (1, 3)) < 1e-13
+  # Nearly singular maps are inverted
+  near = [x[1] + x[2], (1 + 1e-6)*x[1] + x[2], x[3], k]
+  @test maximum(GTPSA.normTPS.(compose(near, inv(near))[1:3] .- x)) < 1e-6
+end

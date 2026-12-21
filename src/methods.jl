@@ -491,6 +491,7 @@ function inv!(m::AbstractArray{<:TPS}, m1::AbstractArray{<:TPS})
     copy!(m[i], m1[i])
   end
   
+  check_invertible(m1)
   if numtype(first(m1)) == Float64
     mad_tpsa_minv!(Cint(nn), m1, Cint(nv), mc)
   else
@@ -498,6 +499,19 @@ function inv!(m::AbstractArray{<:TPS}, m1::AbstractArray{<:TPS})
   end
 
   return m
+end
+
+# The C library inverts a singular linear part with only a warning (a least-squares solution of
+# the linear system): the linear part in the variables must be invertible, for a partial inverse
+# (select[i] != 0 for the variables solved for) with the identity in the other rows
+function check_invertible(m1, select=nothing)
+  nv = Int(numvars(first(m1)))
+  J = [isnothing(select) || select[i] != 0 ? geti(m1[i], j) : numtype(first(m1))(i == j) 
+       for i in 1:nv, j in 1:nv]
+  LinearAlgebra.issuccess(LinearAlgebra.lu!(J; check=false)) ||
+    throw(GTPSAError("invalid singular map: its linear part in the variables" *
+                     (isnothing(select) ? "" : " solved for") * " is not invertible"))
+  return
 end
 
 """

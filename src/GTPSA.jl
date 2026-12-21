@@ -98,6 +98,7 @@ import Base:  +,
               sinpi,
               cospi
 
+import LinearAlgebra
 import LinearAlgebra: norm
 import SpecialFunctions: erf, erfc, erfi, erfcx
 

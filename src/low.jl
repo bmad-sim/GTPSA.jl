@@ -80,8 +80,9 @@ minv!(na, ma::AbstractVector{<:RealTPS},    nb, mc::AbstractVector{<:RealTPS})  
 minv!(na, ma::AbstractVector{<:ComplexTPS}, nb, mc::AbstractVector{<:ComplexTPS}) = mad_ctpsa_minv!(Cint(na), ma, Cint(nb), mc)
   
 # partial inverse
-pminv!(na, ma::AbstractVector{<:RealTPS},    nb, mc::AbstractVector{<:RealTPS},    select::AbstractVector{<:Integer}) = (@inline; mad_tpsa_pminv!(Cint(na), ma, Cint(nb), mc, convert(Vector{Cint}, select)))
-pminv!(na, ma::AbstractVector{<:ComplexTPS}, nb, mc::AbstractVector{<:ComplexTPS}, select::AbstractVector{<:Integer}) = (@inline; mad_ctpsa_pminv!(Cint(na), ma, Cint(nb), mc, convert(Vector{Cint}, select)))
+# (the block of the variables solved for must be invertible, see check_invertible)
+pminv!(na, ma::AbstractVector{<:RealTPS},    nb, mc::AbstractVector{<:RealTPS},    select::AbstractVector{<:Integer}) = (check_invertible(ma, select); mad_tpsa_pminv!(Cint(na), ma, Cint(nb), mc, convert(Vector{Cint}, select)))
+pminv!(na, ma::AbstractVector{<:ComplexTPS}, nb, mc::AbstractVector{<:ComplexTPS}, select::AbstractVector{<:Integer}) = (check_invertible(ma, select); mad_ctpsa_pminv!(Cint(na), ma, Cint(nb), mc, convert(Vector{Cint}, select)))
 
 # get vector field from hamiltonian
 vec2fld!(na, tpsa::RealTPS,     m::AbstractVector{<:RealTPS})    = (@inline; mad_tpsa_vec2fld!(Cint(na), tpsa, m))
