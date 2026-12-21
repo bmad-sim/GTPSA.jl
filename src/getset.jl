@@ -293,7 +293,7 @@ in the TPS.
 ### Input
 - `t`               -- `TPS`/`ComplexTPS64` to extract the gradient from
 - `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
-- `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
+- `unsafe_inbounds` -- (Optional) Flag which, if true, skips the check of the size of `result` (its size is then used to index the `TPS`). Default is `false`
 
 ### Output
 - `result`         -- Vector to fill with the gradient of the TPS, must be 1-based indexing
@@ -336,7 +336,7 @@ in the TPSs.
 ### Input
 - `m`               -- Array of TPSs to extract the Jacobian from, must be 1-based indexing
 - `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
-- `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
+- `unsafe_inbounds` -- (Optional) Flag which, if true, skips the check of the size of `result` (its size is then used to index the `TPS`). Default is `false`
 
 ### Output
 - `result`         -- Matrix to fill with the Jacobian of `m`, must be 1-based indexing
@@ -386,7 +386,7 @@ in the TPSs and filling `result`.
 ### Input
 - `m`               -- Vector of TPSs to extract the Jacobian from, must be 1-based indexing
 - `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
-- `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
+- `unsafe_inbounds` -- (Optional) Flag which, if true, skips the check of the size of `result` (its size is then used to index the `TPS`). Default is `false`
 
 ### Output
 - `result`         -- Matrix to fill with the transpose of the Jacobian of `m`, must be 1-based indexing
@@ -402,7 +402,7 @@ function jacobiant!(result, m::AbstractArray{<:TPS}; include_prms=true, unsafe_i
 end
 
 """
-    GTPSA.jacobiant(m::AbstractArray{<:TPS}; include_prms=true) where {N,P,I}
+    GTPSA.jacobiant(m::AbstractArray{<:TPS}; include_prms=true)
 
 Extracts the first-order partial derivatives (evaluated at 0) from the array of TPSs, 
 as the transpose of the Jacobian. The partial derivatives wrt the parameters will also 
@@ -436,7 +436,7 @@ in the TPS.
 ### Input
 - `t`               -- `TPS`/`ComplexTPS64` to extract the Hessian from
 - `include_prms` -- (Optional) Extract partial derivatives wrt parameters. Default is true
-- `unsafe_inbounds` -- (Optional) Flag which, if false, ignores checking the size of `result`. The size of `result` is used to index the `TPS`. Default is `false`
+- `unsafe_inbounds` -- (Optional) Flag which, if true, skips the check of the size of `result` (its size is then used to index the `TPS`). Default is `false`
 
 ### Output
 - `result`         -- Matrix to fill with the Hessian of the TPS, must be 1-based indexing
