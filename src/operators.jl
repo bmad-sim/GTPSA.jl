@@ -120,8 +120,6 @@ isnan(t1::TPS) = isnan(geti(t1, 0))
 isfinite(t1::TPS) = isfinite(geti(t1, 0))
 isinteger(t1::TPS) = isinteger(geti(t1, 0))
 eps(t1::TPS) = eps(numtype(t1))
-# As ForwardDiff:
-Base.rtoldefault(::Union{T,Type{T}}) where {T<:TPS} = Base.rtoldefault(real(numtype(T)))
 floatmin(t1::TPS) = floatmin(numtype(t1))
 floatmax(t1::TPS) = floatmax(numtype(t1))
 signbit(t1::TPS) = signbit(geti(t1, 0))
