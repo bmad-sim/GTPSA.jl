@@ -123,6 +123,10 @@ function show_vec(io, m::AbstractArray{<:TPS{D}}) where {D}
     push!(tpsouts, join(lines, '\n')) 
   end
   
+  if isempty(tpsouts) # (no line of a TPS fits in the display)
+    print(io, "       ... (Output truncated)")
+    return
+  end
   line_length = findmax(tpsouts) do tpsout
     findmax(length.(split(tpsout, '\n')))[1]
   end

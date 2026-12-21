@@ -899,6 +899,12 @@ end
     @test eval(Meta.parse(sprint(show, d1))).desc == d1.desc
   end
   @test sprint(show, Descriptor(6, 2; np=2)) == "Descriptor(6, 2; np=2, po=1, ko=1, to=3)"
+  # a vector of TPSs in a limited display of any height (no line of a TPS fits below 9 rows)
+  v = vars(d)
+  shown(r) = sprint(show, MIME"text/plain"(), [v[1] + v[2]^2, v[2]];
+                    context=IOContext(devnull, :limit=>true, :displaysize=>(r, 80)))
+  @test endswith(shown(5), "... (Output truncated)") && occursin("Output truncated", shown(10))
+  @test all(r->shown(r) isa String, 1:30) && !occursin("truncated", shown(30))
   @test_throws ErrorException Descriptor(2, 3; np=1, to=2)
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 2])
   @test_throws ErrorException Descriptor(2, 3; np=1, no=[1, 0, 1])
