@@ -6460,3 +6460,20 @@ end
   end
   @test_throws "specified more than once" t[3=>1, prms=1=>1]
 end
+
+@testset "Dynamic: Descriptor: orders out of range are errors" begin
+  # (the C library would change them silently)
+  for (args, kw) in (((0, 2), (;)), ((2, 0), (;)), ((2, 2), (np=-1,)), ((2, 2), (np=2, po=0)),
+                     ((2, 2), (np=2, po=1, ko=3)), ((2, 2), (np=2, po=2, ko=0)), 
+                     ((2, 2), (np=1, po=2, to=10)), ((2, 2), (np=1, po=2, to=1)), ((2, 2), (to=5,)),
+                     ((2, 1), (np=1, no=[3, 1, 1], to=2)), ((2, 2), (np=1, no=[3, 1, 2], ko=3)))
+    @test_throws ErrorException Descriptor(args...; kw...)
+  end
+  # The edges are valid
+  for (args, kw) in (((1, 1), (;)), ((2, 2), (to=2,)), ((2, 2), (np=2, po=2, ko=2, to=2)), 
+                     ((2, 2), (np=2, po=2, ko=1, to=4)), ((2, 1), (np=1, no=[3, 1, 2], to=5)),
+                     ((2, 1), (np=2, no=[1, 1, 2, 1], ko=2)))
+    d = Descriptor(args...; kw...)
+    @test eval(Meta.parse(sprint(show, d))) == d
+  end
+end

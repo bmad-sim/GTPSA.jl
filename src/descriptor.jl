@@ -37,9 +37,25 @@ With the default `ko = 1` there are no cross terms: e.g. with `np = 2` and `po =
 function Descriptor(nv::Integer, vo::Integer; np::Integer=0, po::Integer=1, ko::Integer=1,
                     to::Union{Integer,Nothing}=nothing,
                     no::Union{AbstractVector{<:Integer},Nothing}=nothing)
-  isnothing(to) || to >= vo || error("Truncation order to = $to < vo = $vo")
+  # (the C library would change orders out of range silently)
+  nv >= 1 || error("The number of variables nv = $nv must be at least 1")
+  np >= 0 || error("The number of parameters np = $np must not be negative")
   isnothing(no) || length(no) == nv+np || error("`no` must have length nv+np = $(nv+np)")
   isnothing(no) || all(>(0), no) || error("Individual truncation orders in `no` must be > 0")
+  vo >= 1 || error("The order of the variables vo = $vo must be at least 1")
+  # (the orders raised by no)
+  vo1 = isnothing(no) ? vo : max(vo, maximum(view(no, 1:nv)))
+  if np > 0
+    po >= 1 || error("The order of the parameters po = $po must be at least 1")
+    po1 = isnothing(no) ? po : max(po, maximum(view(no, nv+1:nv+np)))
+    1 <= ko <= po1 || error("The order of the cross terms of parameters ko = $ko must be in 1:po ",
+                            "(po = $po1)")
+    isnothing(to) || vo1 <= to <= vo1+po1 ||
+      error("The total order to = $to must be in vo:vo+po ($vo1:$(vo1+po1))")
+  else
+    isnothing(to) || to == vo1 || error("Without parameters the total order to = $to must be vo ",
+                                        "= $vo1")
+  end
   no_ = isnothing(no) ? C_NULL : convert(Vector{Cuchar}, no)
   d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(vo), Cint(np), UInt8(po), UInt8(ko),
                                  UInt8(something(to, 0)), no_))
