@@ -73,9 +73,27 @@ function evaluate!(
 
   ny == n || error("Incorrect output length, received length $ny but need $n")
   numnn(first(m)) == nx || error("Not enough input arguments")
-  ismutable(y) || error("Output y must be mutable!")
-  T == Float64 ? mad_tpsa_eval!(Cint(n), m, Cint(nx), x, y) : mad_ctpsa_eval!(Cint(n), m, Cint(nx), x, y)
+  # (an output that is not contiguous memory is written through a copy, an immutable one errors)
+  xc, yc = cmem(x), cmem(y)
+  # (the C library evaluates at most nv TPSs at once)
+  foreach_chunk(n, numvars(first(m))) do r
+    mr, yr = m isa TPS ? (m, yc) : (view(m, r), view(yc, r))
+    T == Float64 ? mad_tpsa_eval!(Cint(length(r)), mr, Cint(nx), xc, yr) : 
+                   mad_ctpsa_eval!(Cint(length(r)), mr, Cint(nx), xc, yr)
+  end
+  yc === y || copyto!(y, yc)
   return y
+end
+
+# x for a pointer to contiguous memory: x itself if it is, else a copy (e.g. a view with a stride)
+cmem(x) = x isa Ref || x isa DenseArray || (x isa StridedVector && stride(x, 1) == 1) ? x : 
+          collect(x)
+
+# Calls f(r) for the ranges r of 1:n of length nc at most
+function foreach_chunk(f::F, n, nc) where {F}
+  for i in 1:nc:n
+    f(i:min(i+nc-1, n))
+  end
 end
 
 
@@ -412,10 +430,12 @@ function translate!(
   # Checks:
   n == n1 || error("Incorrect output length, received length $n but need $n1")
   numvars(first(m1)) == nx || error("Length of `x` must be equal to the number of variables")
-  if T == Float64
-    mad_tpsa_translate!(Cint(n1), m1, Cint(nx), x, m)
-  else
-    mad_ctpsa_translate!(Cint(n1), m1, Cint(nx), x, m)
+  xc = cmem(x)
+  # (the C library translates at most nv TPSs at once)
+  foreach_chunk(n1, nx) do r
+    m1r, mr = m1 isa TPS ? (m1, m) : (view(m1, r), view(m, r))
+    T == Float64 ? mad_tpsa_translate!(Cint(length(r)), m1r, Cint(nx), xc, mr) : 
+                   mad_ctpsa_translate!(Cint(length(r)), m1r, Cint(nx), xc, mr)
   end
   return m
 end

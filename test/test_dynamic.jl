@@ -6364,3 +6364,40 @@ end
   @test (@FastGTPSA sin(x[1])*exp(x[2]) + x[3]^2) == f
   @test occursin("invalid domain inv", sprint(showerror, try; inv(x[1]); catch e; e; end))
 end
+
+@testset "Dynamic: Evaluation and translation: views, maps longer than nv, arrays of TPSs" begin
+  co(t) = [t[i] for i in 0:GTPSA.numcoefs(t)-1]
+  for c in (1.0, 1.0 + 0.5im)
+    d = Descriptor(2, 3; np=1)
+    x1, x2, k = vars(d)..., prms(d)[1]
+    f = c*(x1 + 10x2 + 100k + x1*x2*k + x2^3)
+    m = [f, sin(x1) + c*x2*k, c*k + x1^2] # (nn components, more than nv)
+    xs = [1.0, 99.0, 0.5, 99.0, 0.25, 99.0]
+    xv = collect(view(xs, 1:2:5))
+    # Views with a stride or a negative step, inputs and outputs
+    for v in (view(xs, 1:2:5), view(xs, 5:-2:1))
+      @test evaluate(f, v) == evaluate(f, collect(v))
+      @test evaluate(m, v) == evaluate(m, collect(v))
+    end
+    y = zeros(eltype(evaluate(m, xv)), 6)
+    evaluate!(view(y, 1:2:5), m, eltype(y).(xv))
+    @test y[1:2:5] == evaluate(m, xv) && all(iszero, y[2:2:6])
+    a = view(typeof(c).([0.1, 99.0, 0.2]), 1:2:3)
+    out = zero.(m)
+    @test all(co.(translate!(out, m, a)) .== co.(translate(m, collect(a))))
+    # Maps longer than nv: as each component, and as the composition with the translated 
+    # variables (parameters not translated)
+    @test evaluate(m, xv) == [evaluate(t, xv) for t in m]
+    @test all(co.(translate(m, collect(a))) .== [co(translate(t, collect(a))) for t in m])
+    tm = compose(m, [x1 + a[1], x2 + a[2], k])
+    @test maximum(maximum.(abs, co.(translate(m, collect(a))) .- co.(tm))) < 1e-14
+    mi = inv([x1 + 0.1x2^2 + 0.3k, x2 + c*x1*x2, k]) # (nn components)
+    @test length(mi) == 3 && all(co.(translate(mi, [0.1, 0.2])) .== [co(translate(t, [0.1, 0.2])) for t in mi])
+    # Arrays whose elements are computed on access are not passed to the C library
+    z = complex.([vars(d); prms(d)])
+    mz = [z[1] + z[2]^2, z[2]]
+    @test_throws ErrorException compose!(adjoint(zero.(mz)), mz, z)
+    @test_throws ErrorException compose(adjoint(mz), z)
+    @test compose(mz, z) == mz && compose!(zero.(mz), mz, z) == mz
+  end
+end

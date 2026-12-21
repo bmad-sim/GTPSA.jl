@@ -169,6 +169,14 @@ TPS64
 # A TPS is passed to C (tpsa_t *, as Ref{TPS64} in the low-level wrappers) as the pointer to its
 # memory. An array of TPSs (tpsa_t *[], as Ptr{TPS64}) is passed as `tpsptrs(m)`, a Vector of 
 # these pointers (a TPSPtr for a single TPS): the caller must GC.@preserve m.
+# The TPSs must be stored in the array (rooted by it, and an output written there is kept): not 
+# computed on access, as the conj copies of an adjoint of complex TPSs
+function stored(m, i)
+  t = m[i]
+  t === m[i] || error("An array of TPSs passed to the C library must store its TPSs (received a ",
+                      "$(typeof(m)), whose elements are computed on access): collect it first")
+  return t
+end
 struct TPSPtr{T}  # (not a RefValue: a method for it would invalidate code of Base)
   p::Base.RefValue{Ptr{T}}
 end
@@ -177,7 +185,8 @@ for TPST in (:TPS64, :ComplexTPS64)
 Base.cconvert(::Type{Ref{$TPST}}, t::$TPST) = t
 Base.unsafe_convert(::Type{Ref{$TPST}}, t::$TPST) = Ptr{$TPST}(pointer(getfield(t, :m)))
 tpsptrs(t::$TPST) = TPSPtr(Ref(Base.unsafe_convert(Ref{$TPST}, t)))
-tpsptrs(m::AbstractArray{<:$TPST}) = Ptr{$TPST}[Base.unsafe_convert(Ref{$TPST}, t) for t in m]
+tpsptrs(m::AbstractArray{<:$TPST}) = Ptr{$TPST}[Base.unsafe_convert(Ref{$TPST}, stored(m, i)) 
+                                                  for i in eachindex(m)]
 Base.unsafe_convert(::Type{Ptr{$TPST}}, r::TPSPtr{$TPST}) =
   Ptr{$TPST}(Base.unsafe_convert(Ptr{Cvoid}, r.p))
 end
