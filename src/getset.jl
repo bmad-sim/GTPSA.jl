@@ -270,12 +270,12 @@ par!(r::TPS, t::TPS, idx::Vararg{Any,N}; prms=()) where {N} =
 # --- gradient, jacobian, hessian getters ---
 # Number of first-order derivatives, and these derivatives
 numderivs(t::TPS, include_prms) = Int(include_prms ? numnn(t) : numvars(t))
-function lowgradient!(result::AbstractVector, t::TPS)
-  if result isa StridedVector{numtype(t)} && stride(result, 1) == 1
+function lowgradient!(result::AbstractArray, t::TPS)
+  if result isa DenseArray{numtype(t)} || (result isa StridedVector{numtype(t)} && stride(result, 1) == 1)
     getv!(t, 1, length(result), result)
   else
-    for i in eachindex(result)
-      result[i] = geti(t, i)
+    for (i, j) in enumerate(eachindex(result))
+      result[j] = geti(t, i)
     end
   end
   return result

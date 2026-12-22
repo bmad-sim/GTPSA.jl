@@ -12,6 +12,9 @@ BenchmarkTools.DEFAULT_PARAMETERS.samples = 1
 include("test_dynamic.jl")
 include("test_static.jl")
 include("fast_tpsa.jl")
+@testset "Descriptors in several threads" begin
+  @test success(`$(Base.julia_cmd()) -t 4 --project=$(Base.active_project()) $(joinpath(@__DIR__, "threads.jl"))`)
+end
 
 @testset "Compare with MAD" begin
   include("compare_MAD.jl")

@@ -1154,6 +1154,12 @@ end
     @test g[1:2:2n] == J[1,:] && all(==(0), g[2:2:2n])
     A = zeros(N, 3, n); GTPSA.jacobiant!(transpose(A), m; include_prms); @test A == J
     A = zeros(N, 3, n); GTPSA.jacobian!(A, m; include_prms); @test A == J
+    if iseven(n) # (any array: DifferentiationInterface passes one like the input)
+      G = zeros(N, 2, n÷2); GTPSA.gradient!(G, m[1]; include_prms)
+      @test vec(G) == J[1,:]
+      G32 = zeros(Complex{Float32}, n÷2, 2); GTPSA.gradient!(transpose(G32), m[1]; include_prms)
+      @test vec(transpose(G32)) == Complex{Float32}.(J[1,:])
+    end
     g32 = zeros(Complex{Float32}, n); GTPSA.gradient!(g32, m[1]; include_prms)
     @test g32 == Complex{Float32}.(J[1,:])
     t = m[1]

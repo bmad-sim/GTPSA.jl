@@ -57,8 +57,15 @@ function Descriptor(nv::Integer, vo::Integer; np::Integer=0, po::Integer=1, ko::
                                         "= $vo1")
   end
   no_ = isnothing(no) ? C_NULL : convert(Vector{Cuchar}, no)
-  d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(vo), Cint(np), UInt8(po), UInt8(ko),
-                                 UInt8(something(to, 0)), no_))
-  GTPSA.desc_current = d
-  return d
+  # (the C library keeps all Descriptors in a global table: one thread at a time)
+  lock(DESC_LOCK)
+  try
+    d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(vo), Cint(np), UInt8(po), UInt8(ko),
+                                   UInt8(something(to, 0)), no_))
+    GTPSA.desc_current = d
+    return d
+  finally
+    unlock(DESC_LOCK)
+  end
 end
+const DESC_LOCK = Threads.SpinLock() # (the C function does not yield)
