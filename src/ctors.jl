@@ -27,7 +27,7 @@ with its first order monomial coefficient set to 1. `d` gives dynamic `Descripto
 (`TPS64{GTPSA.Dynamic}`s), `Val(d)` static (`TPS64{d}`s). Use `complex.(vars(d))` for 
 `ComplexTPS64`s.
 """
-vars(d::Union{Descriptor,Val}=GTPSA.desc_current) = unit_tps(d, false)
+vars(d::Union{Descriptor,Val}=current_descriptor()) = unit_tps(d, false)
 
 """
     prms(d::Descriptor=GTPSA.desc_current)
@@ -36,7 +36,7 @@ vars(d::Union{Descriptor,Val}=GTPSA.desc_current) = unit_tps(d, false)
 Returns a `Vector` of `TPS64`s corresponding to the parameters of the `Descriptor` `d`, each 
 with its first order monomial coefficient set to 1. The arguments are as for `vars`.
 """
-prms(d::Union{Descriptor,Val}=GTPSA.desc_current) = unit_tps(d, true)
+prms(d::Union{Descriptor,Val}=current_descriptor()) = unit_tps(d, true)
 
 """
     mono([d::Descriptor, ] monomialindex...; prms=())
@@ -108,7 +108,7 @@ Descriptor(3, 10; np=2, po=10, ko=10, to=10)
 """
 mono(d::Descriptor, idx::Vararg{Any,N}; prms=()) where {N} = unit_mono(TPS64{Dynamic}(d), idx, prms)
 mono(::Val{D}, idx::Vararg{Any,N}; prms=()) where {D,N} = unit_mono(TPS64{check_desc(D)}(), idx, prms)
-mono(idx::Vararg{Any,N}; prms=()) where {N} = mono(GTPSA.desc_current, idx...; prms=prms)
+mono(idx::Vararg{Any,N}; prms=()) where {N} = mono(current_descriptor(), idx...; prms=prms)
 
 function unit_mono(t::TPS64, idx, prms)
   idx === () && prms === () || (t[idx..., prms=prms] = 1)

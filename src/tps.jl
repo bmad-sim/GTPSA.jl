@@ -100,9 +100,9 @@ $TPST(t1::TPS, d::Descriptor) = $TPST{Dynamic}(t1, d)
 end
 end
 
-# Descriptor of a new TPS: D for static resolution, else d or GTPSA.desc_current
+# Descriptor of a new TPS: D for static resolution, else d or the current one
 resolve_desc(::Type{Dynamic}, d::Descriptor) = d
-resolve_desc(::Type{Dynamic}, ::Nothing) = GTPSA.desc_current
+resolve_desc(::Type{Dynamic}, ::Nothing) = current_descriptor()
 resolve_desc(D::Descriptor, ::Nothing) = D
 resolve_desc(D::Descriptor, ::Descriptor) =
   error("A `Descriptor` cannot be passed to the constructor of a `TPS` with static resolution")

@@ -94,7 +94,7 @@ to run if `GTPSA.checktemps(d::Descriptor=GTPSA.desc_current)` returns `false`, 
 `TPSAInterface.@FastTPSA` avoids (it gives the temporaries back after an exception), but code 
 that takes temporaries itself may not.
 """
-function cleartemps!(d::Descriptor=GTPSA.desc_current)
+function cleartemps!(d::Descriptor=current_descriptor())
   d.desc == C_NULL && return
   p = temp_pool(d.desc)
   p.r.n = 0
@@ -109,7 +109,7 @@ Sanity check of the stack of temporaries of the current task for the `Descriptor
 `TPSAInterface.@FastTPSA`. Returns `true` if no temporary is taken, else `false`, in which case 
 `GTPSA.cleartemps!(d::Descriptor=GTPSA.desc_current)` should be run.
 """
-function checktemps(d::Descriptor=GTPSA.desc_current)
+function checktemps(d::Descriptor=current_descriptor())
   d.desc == C_NULL && return false
   p = temp_pool(d.desc)
   return p.r.n == 0 && p.c.n == 0

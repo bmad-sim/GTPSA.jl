@@ -88,6 +88,7 @@ using TPSAInterface: @FastTPSA, @FastTPSA!
 import SpecialFunctions: erf, erfc, erfi, erfcx
 
 using GTPSA_jll, Printf
+using ScopedValues: ScopedValue, with # (those of Base on Julia >= 1.11)
 
 export  
   # Layer 2 structs + functions NOT in Base:

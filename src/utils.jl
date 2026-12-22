@@ -17,7 +17,7 @@ numvars(d::Descriptor) = unsafe_load(d.desc).nv
 numprms(d::Descriptor) = unsafe_load(d.desc).np
 numnn(d::Descriptor) = unsafe_load(d.desc).nn
 
-getdesc(n::Nothing) = GTPSA.desc_current
+getdesc(n::Nothing) = current_descriptor()
 
 """
     varsord(d::Descriptor)
@@ -43,6 +43,6 @@ Returns the truncation order of the monomials (`to` of `Descriptor`): the highes
 """
 totalord(d) = Int(unsafe_load(getdesc(d).desc).mo) # (the C field mo is the total order)
 
-numvars(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).nv
-numprms(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).np
-numnn(n::Nothing) = unsafe_load(GTPSA.desc_current.desc).nn
+numvars(n::Nothing) = unsafe_load(current_descriptor().desc).nv
+numprms(n::Nothing) = unsafe_load(current_descriptor().desc).np
+numnn(n::Nothing) = unsafe_load(current_descriptor().desc).nn
