@@ -1,10 +1,10 @@
 # Upgrading to v2
 
-GTPSA.jl v2 uses the GTPSA C library of MAD-NG of December 2026 (`GTPSA_jll` v2), and cleans up the interface. This page lists what changes for code written for v1.
+GTPSA.jl v2 uses the December 2026 version of the GTPSA C library (`GTPSA_jll` v2), and cleans up the interface. This page lists what changes for code written for v1.
 
 ## Descriptor
 
-In v1, `mo` was the truncation order of the whole monomial, and the parameters part was truncated at `po`. In v2, as in MAD-NG, the variables part is truncated at `vo` (the second argument, called `mo` in MAD-NG), and the whole monomial at `to`, which is `vo+po` by default. `GTPSA.varsord`, `GTPSA.prmsord` and `GTPSA.totalord` return them. In the table, `mo` is the argument of v1. Monomials with two or more parameters are truncated at `ko`, which is 1 by default: there are no cross terms between parameters unless `ko` is set. See [`Descriptor`](@ref descriptor).
+In v1, `mo` was the truncation order of the whole monomial, and the parameters part was truncated at `po`. In v2, the variables part is truncated at `vo` (the second argument), and the whole monomial at `to`, which is `vo+po` by default. `GTPSA.varsord`, `GTPSA.prmsord` and `GTPSA.totalord` return them. In the table, `mo` is the argument of v1. Monomials with two or more parameters are truncated at `ko`, which is 1 by default: there are no cross terms between parameters unless `ko` is set. See [`Descriptor`](@ref descriptor).
 
 | v1                                      | v2                                                                   |
 | :--------------------                   | :--------------------                                                |
@@ -37,7 +37,7 @@ The v2 calls in the right column give exactly the same monomials as the v1 calls
 
 ## Variables, parameters and monomials
 
-`params` is renamed to `prms` (MAD-NG's abbreviation), because `params` is exported by other packages (`BenchmarkTools.jl`, `Distributions.jl`, `Flux.jl`). The macros `@vars` and `@params` are replaced by functions. `vars`, `prms` and `mono` take the `Descriptor` first (`d` for dynamic, `Val(d)` for static resolution) and return `TPS64`s. See [`vars`, `prms`](@ref varsparams).
+`params` is renamed to `prms`, because `params` is exported by other packages (`BenchmarkTools.jl`, `Distributions.jl`, `Flux.jl`). The macros `@vars` and `@params` are replaced by functions. `vars`, `prms` and `mono` take the `Descriptor` first (`d` for dynamic, `Val(d)` for static resolution) and return `TPS64`s. See [`vars`, `prms`](@ref varsparams).
 
 | v1                                      | v2                                                                   |
 | :--------------------                   | :--------------------                                                |
@@ -99,5 +99,5 @@ To compare only the scalar parts, use `scalar(a) == scalar(b)`. Comparing `TPS`s
 - `TPS64(t, d)` and `setTPS!(t, t1, change=true)` also accept a `Descriptor` with another number of variables and parameters; terms that it does not have are dropped.
 - The options `tmp_mono` and `unsafe_fast` of `GTPSA.hessian!` are removed (it neither allocates nor needs them).
 - Errors of the C library (e.g. `inv` of a `TPS` with a zero scalar part, invalid arguments) throw a `GTPSA.GTPSAError` instead of exiting Julia.
-- `GTPSA.show_eps` defaults to `1e-14`, as in MAD-NG (was `eps(Float64)`). The unused globals `GTPSA.show_sparse` and `GTPSA.show_header` are removed.
+- `GTPSA.show_eps` defaults to `1e-14` (was `eps(Float64)`). The unused globals `GTPSA.show_sparse` and `GTPSA.show_header` are removed.
 - Julia v1.10 or later is required.

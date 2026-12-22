@@ -24,7 +24,7 @@ With the default `ko = 1` there are no cross terms: e.g. with `np = 2` and `po =
 
 ### Input
 - `nv` -- Number of variables
-- `vo` -- Truncation order of the variables part of a monomial (`mo` in MAD-NG)
+- `vo` -- Truncation order of the variables part of a monomial
 - `np` -- (Optional) Number of parameters, default is 0
 - `po` -- (Optional) Truncation order of the parameters part of a monomial, default is 1
 - `ko` -- (Optional) Truncation order of the parameters part of monomials with two or more

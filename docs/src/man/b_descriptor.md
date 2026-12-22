@@ -11,7 +11,7 @@ GTPSA.desc_current = d # Used in dynamic Descriptor resolution
 ## Description
 `d = Descriptor(nv, vo)` defines a GTPSA `Descriptor` with `nv` variables and a truncation order `vo`.
 
-`d = Descriptor(nv, vo; np, po)` adds `np` parameters. The variables part of a monomial is truncated at order `vo`, and the parameters part at order `po`. The whole monomial is truncated at order `to`, which is `vo+po` by default. (MAD-NG calls `vo` `mo`, and uses `mo` for the total order elsewhere; GTPSA.jl uses `vo` and `to` only.)
+`d = Descriptor(nv, vo; np, po)` adds `np` parameters. The variables part of a monomial is truncated at order `vo`, and the parameters part at order `po`. The whole monomial is truncated at order `to`, which is `vo+po` by default.
 
 `ko` is the truncation order of the parameters part of monomials that contain two or more parameters (cross terms). The default `ko = 1` keeps no cross terms: with `np = 2` and `po = 2`, `k1^2` and `k2^2` are kept but `k1*k2` is not.
 
