@@ -16,19 +16,19 @@ include("fast_tpsa.jl")
   d1, d2 = Descriptor(2, 3), Descriptor(4, 2)
   @test GTPSA.desc_current == d2
   # Only in f, with all that uses the current one, nested, and also if f throws
-  GTPSA.with_descriptor(d1) do
+  GTPSA.withdesc(d1) do
     @test GTPSA.getdesc(TPS64(1.0)) == d1 && GTPSA.getdesc(convert(ComplexTPS64, 2)) == d1 && length(vars()) == 2
     @test GTPSA.getdesc(mono(1)) == d1 && GTPSA.numvars(nothing) == 2 && GTPSA.checktemps()
-    @test GTPSA.with_descriptor(() -> GTPSA.getdesc(TPS64()), d2) == d2
+    @test GTPSA.withdesc(() -> GTPSA.getdesc(TPS64()), d2) == d2
     # (a Descriptor made in f does not become the current one)
     @test Descriptor(5, 1) != d1 && GTPSA.getdesc(TPS64()) == d1 && GTPSA.desc_current == d2
     @test fetch(Threads.@spawn GTPSA.getdesc(TPS64())) == d1
   end
-  @test_throws "in f" GTPSA.with_descriptor(() -> error("in f"), d1)
+  @test_throws "in f" GTPSA.withdesc(() -> error("in f"), d1)
   @test GTPSA.getdesc(TPS64()) == d2
-  @test GTPSA.with_descriptor(() -> (Descriptor(3, 1); GTPSA.getdesc(TPS64()))) == d2 && GTPSA.desc_current == d2
+  @test GTPSA.withdesc(() -> (Descriptor(3, 1); GTPSA.getdesc(TPS64()))) == d2 && GTPSA.desc_current == d2
   # Tasks that take turns, each with its own
-  f(d) = GTPSA.with_descriptor(() -> all(_ -> (yield(); GTPSA.getdesc(TPS64(1.0)) == d), 1:50), d)
+  f(d) = GTPSA.withdesc(() -> all(_ -> (yield(); GTPSA.getdesc(TPS64(1.0)) == d), 1:50), d)
   @test all(fetch.([Threads.@spawn f(d) for d in repeat([d1, d2], 4)]))
 end
 

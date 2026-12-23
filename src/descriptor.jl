@@ -62,7 +62,7 @@ function Descriptor(nv::Integer, vo::Integer; np::Integer=0, po::Integer=1, ko::
   try
     d = Descriptor(mad_desc_newvpo(Cint(nv), UInt8(vo), Cint(np), UInt8(po), UInt8(ko),
                                    UInt8(something(to, 0)), no_))
-    # (in a with_descriptor the current one is that given there)
+    # (in a withdesc the current one is that given there)
     isnothing(DESC_SCOPED[]) && (GTPSA.desc_current = d)
     return d
   finally
