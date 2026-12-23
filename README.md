@@ -43,7 +43,7 @@ julia> Δx = vars(d);  # Get truncated power series (TPSs) corresponding to the 
 
 julia> f = cos(Δx[1]) + im*sin(Δx[2]) # Manipulate TPSs as you would any other number
 ComplexTPS64{GTPSA.Dynamic}:
-Descriptor(NV=2, MO=6)
+Descriptor(2, 6)
  COEFFICIENT                                      ORDER   EXPONENTS
  1.0000000000000000E+00 +0.0000000000000000E+00i    0     0 0
  0.0000000000000000E+00 +1.0000000000000000E+00i    1     0 1

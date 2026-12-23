@@ -1,9 +1,8 @@
 # Here, all out of place operators are defined ONLY for TPS
 # --- zero ---
-zero(t::TPS{T,D}) where {T,D<:Dynamic} = typeof(t)(use=t, _mo=t.mo)
-zero(t::TPS{T,D}) where {T,D} = typeof(t)(_mo=t.mo)
+zero(t::TPS) = typeof(t)(t.d, t.mo)
 
-function zero(t::AbstractArray{<:TPS{T}}) where {T<:Number}
+function zero(t::AbstractArray{<:TPS})
   return map(ti->zero(ti), t)
 end
 
@@ -13,7 +12,8 @@ copy(t1::TPS) = (t = zero(t1); copy!(t, t1); return t)
 deepcopy_internal(t::TPS, stackdict::IdDict) = get!(()->copy(t), stackdict, t)::typeof(t)
 
 # --- one ---
-function one(t::AbstractArray{<:TPS{T}}) where {T<:Number}
+# (A vector: one of a matrix is the identity matrix)
+function one(t::AbstractVector{<:TPS})
   return map(ti->one(ti), t)
 end
 
@@ -23,14 +23,6 @@ function one(t1::TPS)
   return t
 end
 
-# --- array override ---
-# If one specifies Array{TPS{T},N}, make it default to Array{TPS{T,GTPSA.Dynamic},N}
-Base.Array{TPS{T},N}(::UndefInitializer, d::Vararg{Int,N}
-) where {T<:Union{Float64,ComplexF64},N} = Array{TPS{T,GTPSA.Dynamic},N}(undef, d...)
-
-Base.convert(::Type{U}, a::AbstractArray
-) where {T<:Union{Float64,ComplexF64}, U<:Array{TPS{T}}} = U(a)
-
 # --- zeros and ones (taken from Base.array.jl) --- 
 # We overload this because we want each element of the array to be a separate allocated TPS
 for (fname, felt) in ((:zeros, :zero), (:ones, :one))
@@ -38,26 +30,18 @@ for (fname, felt) in ((:zeros, :zero), (:ones, :one))
       $fname(::Type{T}, dims::Base.DimOrInd...) where {T<:TPS} = $fname(T, dims)
       $fname(::Type{T}, dims::NTuple{N, Union{Integer, Base.OneTo}}) where {T<:TPS,N} = $fname(T, map(to_dim, dims))
       function $fname(::Type{T}, dims::NTuple{N, Integer}) where {T<:TPS,N}
-          #=if !isconcretetype(T)
-            T1 = T{Dynamic}
-          else
-            T1 = T
-          end=#
-          a = Array{T,N}(undef, dims)
+          T1 = isconcretetype(T) ? T : T{Dynamic} # zeros(TPS64, n) has TPS64{GTPSA.Dynamic}s
+          a = Array{T1,N}(undef, dims)
           for idx in eachindex(a)
-            a[idx] = $felt(T)
+            a[idx] = $felt(T1)
           end
           return a
       end
       function $fname(::Type{T}, dims::Tuple{}) where {T<:TPS}
-          #=if !isconcretetype(T)
-            T1 = T{Dynamic}
-          else
-            T1 = T
-          end=#
-          a = Array{T}(undef)
+          T1 = isconcretetype(T) ? T : T{Dynamic}
+          a = Array{T1}(undef)
           for idx in eachindex(a)
-            a[idx] = $felt(T)
+            a[idx] = $felt(T1)
           end
           return a
       end
@@ -83,48 +67,62 @@ function rand(::Type{T}) where {T<:TPS}
 end
 
 # --- Compare ---
-# For the general comparison operators (==, >, <, >=, etc) only the scalar part is used.
-# TODO: modify these to also include partials checking like ForwardDiff (v1.0?)
-# For comparing every coefficient in a TPS, we use isequal.
+# As ForwardDiff's Dual numbers: == and isequal compare all coefficients, and <, <= and isless 
+# compare the coefficients in order of the monomial index (scalar part first), the first pair 
+# that differs deciding. A Number compares as a TPS with only a scalar part, as with a Dual 
+# number isequal then checks the other coefficients with iszero.
 
+# Index of the first coefficient where x and y differ (by eq0 for the scalar part, eq for the 
+# others), or -1 if none
+function firstdiff(eq0, eq, x, y)
+  x isa TPSType && y isa TPSType && getdesc(x) != getdesc(y) &&
+    error("Cannot compare TPSs with different Descriptors")
+  t = x isa TPSType ? x : y
+  eq0(coef(x, 0), coef(y, 0)) || return 0
+  for i in 1:len(t)-1
+    eq(coef(x, i), coef(y, i)) || return i
+  end
+  return -1
+end
+coef(x, i) = x isa TPSType ? geti(x, i) : (i == 0 ? x : zero(x))
 
-for t = (:(<), :(<=), :isless, :(==))
-@eval begin
+isequal_number(a, b) = iszero(a) && iszero(b)
 
-function $t(t1::TPS, t2::TPS)
-  return ($t)(geti(t1, 0), geti(t2, 0))
+# (TPSs of different Descriptors are not equal, so that they can be keys of a Dict or a Set; 
+# ordering them is an error)
+samedesc(x, y) = !(x isa TPSType && y isa TPSType) || getdesc(x) == getdesc(y)
+cmp_tps(::typeof(==), x, y) = samedesc(x, y) && firstdiff(==, ==, x, y) < 0
+cmp_tps(::typeof(isequal), x, y) = samedesc(x, y) &&
+  firstdiff(isequal, x isa TPSType && y isa TPSType ? isequal : isequal_number, x, y) < 0
+cmp_tps(::typeof(<), x, y) = (i = firstdiff(==, ==, x, y); i >= 0 && coef(x, i) < coef(y, i))
+cmp_tps(::typeof(<=), x, y) = (i = firstdiff(==, ==, x, y); i < 0 || coef(x, i) < coef(y, i))
+cmp_tps(::typeof(isless), x, y) = 
+  (i = firstdiff(isequal, isequal, x, y); i >= 0 && isless(coef(x, i), coef(y, i)))
+
+# TPS64 is a Real: the other Real types resolve ambiguities with Base
+for (T1, T2) in ((:TPS64, :TPS64), (:TPS64, :Real), (:Real, :TPS64), (:TPS64, :AbstractFloat), 
+                 (:AbstractFloat, :TPS64), (:TPS64, :AbstractIrrational), 
+                 (:AbstractIrrational, :TPS64)), op in (:<, :<=, :isless)
+  @eval $op(x::$T1, y::$T2) = cmp_tps($op, x, y)
 end
 
-function $t(t1::TPS, a::Number)
-  return ($t)(geti(t1, 0), a)
+for (T1, T2) in ((:TPS, :TPS), (:TPS, :Number), (:Number, :TPS), (:TPS64, :TPS64), (:TPS64, :Real),
+                 (:Real, :TPS64), (:TPS64, :AbstractFloat), (:AbstractFloat, :TPS64), 
+                 (:TPS64, :AbstractIrrational), (:AbstractIrrational, :TPS64), (:TPS64, :Complex),
+                 (:Complex, :TPS64)), op in (:(==), :isequal)
+  @eval $op(x::$T1, y::$T2) = cmp_tps($op, x, y)
 end
 
-function $t(a::Number, t1::TPS)
-  return ($t)(a, geti(t1, 0))
-end
-
-end
-end
+Base.hash(t::TPS, h::UInt) = hash(geti(t, 0), h)
 
 isinf(t1::TPS) = isinf(geti(t1, 0))
 isnan(t1::TPS) = isnan(geti(t1, 0))
+isfinite(t1::TPS) = isfinite(geti(t1, 0))
+isinteger(t1::TPS) = isinteger(geti(t1, 0))
 eps(t1::TPS) = eps(numtype(t1))
 floatmin(t1::TPS) = floatmin(numtype(t1))
 floatmax(t1::TPS) = floatmax(numtype(t1))
 signbit(t1::TPS) = signbit(geti(t1, 0))
-
-isapprox(t1::TPS, t2::TPS) = isapprox(scalar(t1), scalar(t2))
-isapprox(t1::TPS, t2::Number) = isapprox(scalar(t1), t2)
-isapprox(t1::Number, t2::TPS) = isapprox(t1, scalar(t2))
-
-# --- Compare entire TPS (monomial-by-monomial) ---
-isequal(t1::TPS{Float64},    t2::TPS{Float64})    = equ(t1, t2, 0)
-isequal(t1::TPS{ComplexF64}, t2::TPS{ComplexF64}) = equ(t1, t2, 0)
-isequal(t1::TPS{ComplexF64}, t2::TPS{Float64})    = equ(t1, t2, 0)
-isequal(t1::TPS{Float64},    t2::TPS{ComplexF64}) = equ(t2, t1, 0)
-
-isequal(t1::TPS, a::Number) = (t1.hi == 0x0 ? t1 == a : false)
-isequal(a::Number, t1::TPS) = isequal(t1, a)
 
 # --- Basic unary ---
 # TPS:
@@ -144,46 +142,39 @@ norm(t1::TPS) = abs(t1)
 
 # --- Arithmetic +,-,*,/,^ ---
 for (op, op!) in ((:+,:add!),(:-,:sub!),(:*,:mul!),(:/,:div!))
-for (t1, t2) in ((:(TPS{<:Number,D}),:(TPS{<:Number,D})), 
-                 (:(TPS{<:Number,D}),:Number), (:Number,:(TPS{<:Number,D})))
+# (TPS64 with Complex resolves ambiguities with the Base methods for Real and Complex)
+for (t1, t2) in ((:(TPS{D}),:(TPS{D})), (:(TPS{D}),:Number), (:Number,:(TPS{D})),
+                 (:(TPS64{D}),:Complex), (:Complex,:(TPS64{D})), 
+                 (:(TPS64{D}),:(Complex{Bool})), (:(Complex{Bool}),:(TPS64{D})))
 @eval begin
-
-function $op(t1::$t1, t2::$t2) where {D<:Dynamic}
-  use = $(t1 == :(TPS{<:Number,D}) ? :t1 : :t2)
-  t = (promote_type(typeof(t1),typeof(t2)))(use=use)
-  $op!(t, t1, t2)
-  return t
-end
 
 function $op(t1::$t1, t2::$t2) where {D}
-  t = (promote_type(typeof(t1),typeof(t2)))()
+  use = t1 isa TPS ? t1 : t2
+  t = (promote_type(typeof(t1),typeof(t2)))(use.d, MAD_TPSA_DEFAULT)
   $op!(t, t1, t2)
   return t
 end
 
 end
 end
+# TPSs with different Descriptor resolution modes (error from promote)
+@eval $op(t1::TPS, t2::TPS) = $op(promote(t1, t2)...)
 end
 
-for (t1,t2) in ((:(TPS{<:Number,D}),:(TPS{<:Number,D})), 
-                (:(TPS{<:Number,D}),:Number), (:Number,:(TPS{<:Number,D})), 
-                (:Integer,:(TPS{<:Number,D})), (:(TPS{<:Number,D}),:Integer))
+for (t1,t2) in ((:(TPS{D}),:(TPS{D})), (:(TPS{D}),:Number), (:Number,:(TPS{D})), 
+                (:Integer,:(TPS{D})), (:(TPS{D}),:Integer), (:(TPS{D}),:Rational),
+                (:(Irrational{:ℯ}),:(TPS{D})), (:(TPS64{D}),:Complex), (:Complex,:(TPS64{D})))
 @eval begin
-function ^(t1::$t1, t2::$t2) where {D<:Dynamic}
-  use = $(t1 == :(TPS{<:Number,D}) ? :t1 : :t2)
-  t = (promote_type(typeof(t1),typeof(t2)))(use=use)
-  pow!(t, t1, t2)
-  return t
-end
-
 function ^(t1::$t1, t2::$t2) where {D}
-  t = (promote_type(typeof(t1),typeof(t2)))()
+  use = t1 isa TPS ? t1 : t2
+  t = (promote_type(typeof(t1),typeof(t2)))(use.d, MAD_TPSA_DEFAULT)
   pow!(t, t1, t2)
   return t
 end
 
 end
 end
+^(t1::TPS, t2::TPS) = ^(promote(t1, t2)...)
 
 # --- Rest of unary functions ---
 for t = (:unit, :sqrt, :exp, :log, :sin, :cos, :tan, :cot, :sinh, :cosh, :tanh, :inv,
@@ -196,38 +187,35 @@ end
 end
 
 # --- atan2 ---
-atan(t1::TPS{Float64,D}, t2::TPS{Float64,D}) where {D} = (t = zero(t1); atan!(t, t1, t2); return t)
-atan(t1::TPS{Float64,Dynamic}, a::Real) = (t = TPS{Float64}(a,use=t1); atan!(t, t1, t);  return t)
-atan(a::Real, t1::TPS{Float64,Dynamic}) = (t = TPS{Float64}(a,use=t1); atan!(t, t, t1);  return t)
-atan(t1::TPS{Float64,D}, a::Real) where {D} = (t = TPS{Float64,D}(a); atan!(t, t1, t);  return t)
-atan(a::Real, t1::TPS{Float64,D}) where {D} = (t = TPS{Float64,D}(a); atan!(t, t, t1);  return t)
+atan(t1::TPS64{D}, t2::TPS64{D}) where {D} = (t = zero(t1); atan!(t, t1, t2); return t)
+atan(t1::TPS64, a::Real) = (t = zero(t1); t[0] = a; atan!(t, t1, t);  return t)
+atan(a::Real, t1::TPS64) = (t = zero(t1); t[0] = a; atan!(t, t, t1);  return t)
+atan(t1::TPS64, t2::TPS64) = atan(promote(t1, t2)...)
 
-# --- Unary functions that return TPS{Float64} ---
+# --- Unary functions that return TPS64 ---
 for t = (:real,  :imag, :angle, :abs)
 @eval begin
-($t)(t1::TPS{T,Dynamic}) where {T<:Number} = (t = TPS{real(T),Dynamic}(use=t1); $(Symbol(t,:!))(t, t1); return t)
-($t)(t1::TPS{T,D}) where {T<:Number,D}     = (t = TPS{real(T),D}(); $(Symbol(t,:!))(t, t1); return t)
+($t)(t1::TPS{D}) where {D} =
+  (t = TPS64{D}(t1.d, MAD_TPSA_DEFAULT); $(Symbol(t,:!))(t, t1); return t)
 end
 end
 
-# --- Unary functions that return TPS{ComplexF64} --- 
-polar(t1::TPS{T,Dynamic}) where {T<:Number} = (t=TPS{ComplexF64,Dynamic}(use=t1); polar!(t,t1); return t)
-polar(t1::TPS{T,D}) where {T<:Number,D} = (t=TPS{ComplexF64,D}(); polar!(t,t1); return t)
+# --- Unary functions that return ComplexTPS64 --- 
+polar(t1::TPS{D}) where {D} = (t = ComplexTPS64{D}(t1.d, MAD_TPSA_DEFAULT); polar!(t,t1); return t)
 
 complex(t1::TPS) = complex(typeof(t1))(t1)
-complex(tre::TPS{Float64,Dynamic}, tim::TPS{Float64,Dynamic}) = (t = TPS{ComplexF64,Dynamic}(use=tre); complex!(t, tre=tre, tim=tim); return t)
-complex(tre::TPS{Float64,Dynamic}, tim::Real)  = (t = TPS{ComplexF64,Dynamic}(use=tre); complex!(t, tre=tre, tim=tim); return t)
-complex(tre::Real,    tim::TPS{Float64,Dynamic}) = (t = TPS{ComplexF64,Dynamic}(use=tim); complex!(t, tre=tre, tim=tim); return t)
-
-complex(tre::TPS{Float64,D}, tim::TPS{Float64,D}) where {D} = (t = TPS{ComplexF64,D}(); complex!(t, tre=tre, tim=tim); return t)
-complex(tre::TPS{Float64,D}, tim::Real) where {D} = (t = TPS{ComplexF64,D}(); complex!(t, tre=tre, tim=tim); return t)
-complex(tre::Real,    tim::TPS{Float64,D}) where {D} = (t = TPS{ComplexF64,D}(); complex!(t, tre=tre, tim=tim); return t)
+complex(tre::TPS64{D}, tim::TPS64{D}) where {D} =
+  (t = ComplexTPS64{D}(tre.d, MAD_TPSA_DEFAULT); complex!(t, tre=tre, tim=tim); return t)
+complex(tre::TPS64{D}, tim::Real) where {D} =
+  (t = ComplexTPS64{D}(tre.d, MAD_TPSA_DEFAULT); complex!(t, tre=tre, tim=tim); return t)
+complex(tre::Real, tim::TPS64{D}) where {D} =
+  (t = ComplexTPS64{D}(tim.d, MAD_TPSA_DEFAULT); complex!(t, tre=tre, tim=tim); return t)
+complex(tre::TPS64, tim::TPS64) = complex(promote(tre, tim)...)
 
 # --- hypot ---
-hypot(a::TPS{<:Number,Dynamic}, b::Number...) = (t = TPS{Float64,Dynamic}(use=a); hypot!(t, a, b...); return t)
-hypot(a::TPS{<:Number,D}, b::Number...) where {D} = (t = TPS{Float64,D}(); hypot!(t, a, b...); return t)
-hypot(a::TPS{<:Number,Dynamic}...)= (t = TPS{Float64,Dynamic}(use=a[1]); hypot!(t, a...); return t)
-hypot(a::TPS{<:Number,D}...) where {D} = (t = TPS{Float64,D}(); hypot!(t, a...); return t)
+hypot(a::TPS{D}, b::Number...) where {D} =
+  (t = TPS64{D}(a.d, MAD_TPSA_DEFAULT); hypot!(t, a, b...); return t)
+hypot(a::TPS{D}...) where {D} = (t = TPS64{D}(a[1].d, MAD_TPSA_DEFAULT); hypot!(t, a...); return t)
 
 # --- sin(h)cos(h)(q) ---
 sincos(t1::TPS) = (s = zero(t1); c = zero(t1); sincos!(s, c, t1); return (s, c))
@@ -275,7 +263,7 @@ sinhcoshmq(t1::TPS) = (s = zero(t1); c = zero(t1); sinhcoshmq!(s, c, t1); return
 
 Computes `c = a / b` by cancellation (supports singularities), however may fail.
 """
-divc(a::TPS{Float64}, b::TPS{Float64}; tol::Float64=eps()) = (c = zero(a); divc!(c, a, b; tol=tol); return c)
-divc(a::TPS{ComplexF64}, br::TPS{Float64}; tol::Float64=eps()) = (c = zero(a); b = complex(br); divc!(c, a, b; tol=tol); return c)
-divc(ar::TPS{Float64}, b::TPS{ComplexF64}; tol::Float64=eps()) = (c = zero(b); a = complex(ar); divc!(c, a, b; tol=tol); return c)
-divc(a::TPS{ComplexF64}, b::TPS{ComplexF64}; tol::Float64=eps()) = (c = zero(a); divc!(c, a, b; tol=tol); return c)
+divc(a::TPS64, b::TPS64; tol::Float64=eps()) = (c = zero(a); divc!(c, a, b; tol=tol); return c)
+divc(a::ComplexTPS64, br::TPS64; tol::Float64=eps()) = (c = zero(a); b = complex(br); divc!(c, a, b; tol=tol); return c)
+divc(ar::TPS64, b::ComplexTPS64; tol::Float64=eps()) = (c = zero(b); a = complex(ar); divc!(c, a, b; tol=tol); return c)
+divc(a::ComplexTPS64, b::ComplexTPS64; tol::Float64=eps()) = (c = zero(a); divc!(c, a, b; tol=tol); return c)

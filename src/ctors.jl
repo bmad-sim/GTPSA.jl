@@ -1,519 +1,116 @@
-"""
-    vars(use::Union{Descriptor,TPS}=GTPSA.desc_current)
-
-Returns a vector of `TPS`s corresponding to the variables for the 
-`Descriptor` specified by `use`. Default value is `GTPSA.desc_current`.
-
-### Input
-- `use` -- (Optional) Specify which `Descriptor` to use, default is `GTPSA.desc_current`
-
-### Output
-- `x`   -- `Vector` containing unit `TPS{Float64}`s corresponding to each variable
-"""
-function vars(use::Union{Descriptor,TPS}=GTPSA.desc_current)
-  getdesc(use).desc != C_NULL || error("Descriptor not defined!")
-  nv = numvars(use)
-  x = Vector{TPS{Float64,Dynamic}}(undef, nv)
-  for i=1:nv
-    t = TPS{Float64}(use=use)
-    @inbounds t[i] = 1.0
+# Vector of the variables (or parameters if prm) of the Descriptor as TPSs of type T
+function unit_tps(::Type{T}, desc::Descriptor, prm::Bool) where {T<:TPS64}
+  desc.desc != C_NULL || error("Descriptor not defined!")
+  nv = numvars(desc)
+  n = prm ? numprms(desc) : nv
+  x = Vector{T}(undef, n)
+  for i=1:n
+    t = T(desc.desc, MAD_TPSA_DEFAULT)
+    @inbounds t[(prm ? nv : 0)+i] = 1
     @inbounds x[i] = t
   end
   return x
 end
+unit_tps(d::Descriptor, prm) = unit_tps(TPS64{Dynamic}, d, prm)
+unit_tps(::Val{D}, prm) where {D} = unit_tps(TPS64{D}, check_desc(D), prm)
 
-
-
-"""
-    params(use::Union{Descriptor,TPS}=GTPSA.desc_current)
-
-Returns a vector of `TPS`s corresponding to the parameters for the 
-`Descriptor` specified by `use`. Default value is `GTPSA.desc_current`.
-
-### Input
-- `use` -- (Optional) Specify which `Descriptor` to use, default is `GTPSA.desc_current`
-
-### Output
-- `x`   -- `Vector` containing unit `TPS{Float64}`s corresponding to each parameters
-"""
-function params(use::Union{Descriptor,TPS}=GTPSA.desc_current)
-  getdesc(use).desc != C_NULL || error("Descriptor not defined!")
-  np = numparams(use)
-  nv = numvars(use)
-  k = Vector{TPS{Float64,Dynamic}}(undef, np)
-  for i=1:np
-    t = TPS{Float64}(use=use)
-    @inbounds t[nv+i] = 1.0
-    @inbounds k[i] = t
-  end
-  return k
-end
-
-
+# (Val{D} cannot be restricted to Descriptors in a signature)
+check_desc(d::Descriptor) = d
+check_desc(d) = error("Expected a `Descriptor` `d` as `d` or `Val(d)`, received `Val($d)`")
 
 """
-    complexvars(use::Union{Descriptor,TPS}=GTPSA.desc_current)
+    vars(d::Descriptor=GTPSA.desc_current)
+    vars(Val(d::Descriptor))
 
-Returns a vector of `ComplexTPS64`s corresponding to the variables for the 
-`Descriptor` specified by `use`. Default value is `GTPSA.desc_current`.
-
-### Input
-- `use` -- (Optional) Specify which `Descriptor` to use, default is `GTPSA.desc_current`
-
-### Output
-- `x`   -- `Vector` containing unit `ComplexTPS64`s corresponding to each variable
+Returns a `Vector` of `TPS64`s corresponding to the variables of the `Descriptor` `d`, each 
+with its first order monomial coefficient set to 1. `d` gives dynamic `Descriptor` resolution 
+(`TPS64{GTPSA.Dynamic}`s), `Val(d)` static (`TPS64{d}`s). Use `complex.(vars(d))` for 
+`ComplexTPS64`s.
 """
-function complexvars(use::Union{Descriptor,TPS}=GTPSA.desc_current)
-  getdesc(use).desc != C_NULL || error("Descriptor not defined!")
-  nv = numvars(use)
-  x = Vector{TPS{ComplexF64}}(undef, nv)
-  for i=1:nv
-    t = TPS{ComplexF64}(use=use)
-    @inbounds t[i] = 1.0
-    @inbounds x[i] = t
-  end
-  return x
-end
+vars(d::Union{Descriptor,Val}=current_descriptor()) = unit_tps(d, false)
 
 """
-    complexparams(use::Union{Descriptor,TPS}=GTPSA.desc_current)
+    prms(d::Descriptor=GTPSA.desc_current)
+    prms(Val(d::Descriptor))
 
-Returns a vector of `ComplexTPS64`s corresponding to the parameters for the 
-`Descriptor` specified by `use`. Default value is `GTPSA.desc_current`.
-
-### Input
-- `use` -- (Optional) Specify which `Descriptor` to use, default is `GTPSA.desc_current`
-
-### Output
-- `x`   -- `Vector` containing unit `ComplexTPS64`s corresponding to each parameters
+Returns a `Vector` of `TPS64`s corresponding to the parameters of the `Descriptor` `d`, each 
+with its first order monomial coefficient set to 1. The arguments are as for `vars`.
 """
-function complexparams(use::Union{Descriptor,TPS}=GTPSA.desc_current)
-  getdesc(use).desc != C_NULL || error("Descriptor not defined!")
-  np = numparams(use)
-  nv = numvars(use)
-  k = Vector{TPS{ComplexF64}}(undef, np)
-  for i=1:np
-    t = TPS{ComplexF64}(use=use)
-    @inbounds t[nv+i] = 1.0
-    @inbounds k[i] = t
-  end
-  return k
-end
-
-
-function check_kwargs(fn, kwargs...)
-  valid_kwargs = [:(dynamic)=>Bool, :(complex)=>Bool]
-  #valid_types = [Bool, Bool]
-  for k in kwargs
-    if Meta.isexpr(k, :(=))
-      pk = Pair(k.args...)
-      idx = findfirst(t->t==pk[1], map(t->t[1], valid_kwargs))
-      if isnothing(idx)
-        error("Unrecognized input to @$(fn) macro: $(pk[1])")
-      elseif typeof(pk[2]) != valid_kwargs[idx][2]
-        error("Type for keyword argument `$(pk[1])` must be `$(valid_kwargs[idx][2])`")
-      end
-    else
-      error("Unrecognized input to @$(fn) macro: $k")
-    end
-  end
-end
+prms(d::Union{Descriptor,Val}=current_descriptor()) = unit_tps(d, true)
 
 """
-    @vars(descriptor [,complex=bool])
+    mono([d::Descriptor, ] monomialindex...; prms=())
+    mono(Val(d::Descriptor), monomialindex...; prms=())
 
-Constructs a vector of `TPS`s corresponding to each of the variables in the GTPSA `descriptor`
+Returns a `TPS64` with the specified monomial set to 1. The index is as for `t[...]` (see the 
+Monomial Indexing section of the GTPSA manual): this function is equivalent to 
+`t = TPS64(d); t[monomialindex...] = 1`.
 
-# Keyword Arguments
-- `complex` -- If `true`, returns the variables as `ComplexTPS64`s. Default is `false`.
-"""
-macro vars(d, kwargs...)
-  # Check each kwarg:
-  check_kwargs(:vars, kwargs...)
-  kwargnames = map(t->t[1], map(t->Pair(t.args...), kwargs))
-  kwargvals = map(t->t[2],map(t->Pair(t.args...), kwargs))
+As for `vars`, `d` gives dynamic `Descriptor` resolution, `Val(d)` static; without `d`, 
+`GTPSA.desc_current` is used (dynamic). Without a monomial, the `TPS` is zero.
 
-  idx_dynamic = findfirst(t->t==:dynamic, kwargnames)
-  idx_complex = findfirst(t->t==:complex, kwargnames)
-  if isnothing(idx_dynamic) || !kwargvals[idx_dynamic]
-    if !isnothing(idx_complex) && kwargvals[idx_complex]
-      return :(_complexvars(Val{$(esc(d))}()))
-    else
-      return :(_vars(Val{$(esc(d))}()))
-    end
-  else
-    if !isnothing(idx_complex) && kwargvals[idx_complex]
-      return :(_complexvars($(esc(d))))
-    else
-      return :(_vars($(esc(d))))
-    end
-  end
-end
-
-"""
-    @params(descriptor [,complex=bool])
-
-Constructs a vector of `TPS`s corresponding to each of the parameters in the GTPSA `descriptor`
-
-# Keyword Arguments
-- `complex` -- If `true`, returns the parameters as `ComplexTPS64`s. Default is `false`.
-"""
-macro params(d, kwargs...)
-  kwargnames = map(t->t[1], map(t->Pair(t.args...), kwargs))
-  kwargvals = map(t->t[2],map(t->Pair(t.args...), kwargs))
-
-  idx_dynamic = findfirst(t->t==:dynamic, kwargnames)
-  idx_complex = findfirst(t->t==:complex, kwargnames)
-  if isnothing(idx_dynamic) ||!kwargvals[idx_dynamic]
-    if !isnothing(idx_complex) && kwargvals[idx_complex]
-      return :(_complexparams(Val{$(esc(d))}()))
-    else
-      return :(_params(Val{$(esc(d))}()))
-    end
-  else
-    if !isnothing(idx_complex) && kwargvals[idx_complex]
-      return :(_complexparams($(esc(d))))
-    else
-      return :(_params($(esc(d))))
-    end
-  end
-end
-
-
-function _vars(::Val{D}) where {D}
-  nv = numvars(D)
-  x = Vector{TPS{Float64,D}}(undef, nv)
-  for i=1:nv
-    t = TPS{Float64,D}()
-    @inbounds t[i] = 1.0
-    @inbounds x[i] = t
-  end
-  return x
-end
-
-function _vars(d::Descriptor)
-  nv = numvars(d)
-  x = Vector{TPS{Float64,GTPSA.Dynamic}}(undef, nv)
-  for i=1:nv
-    t = TPS{Float64,GTPSA.Dynamic}(use=d)
-    @inbounds t[i] = 1.0
-    @inbounds x[i] = t
-  end
-  return x
-end
-
-function _complexvars(::Val{D}) where {D}
-  nv = numvars(D)
-  x = Vector{TPS{ComplexF64,D}}(undef, nv)
-  for i=1:nv
-    t = TPS{ComplexF64,D}()
-    @inbounds t[i] = 1.0
-    @inbounds x[i] = t
-  end
-  return x
-end
-
-function _complexvars(d::Descriptor)
-  nv = numvars(d)
-  x = Vector{TPS{ComplexF64,GTPSA.Dynamic}}(undef, nv)
-  for i=1:nv
-    t = TPS{ComplexF64,GTPSA.Dynamic}(use=d)
-    @inbounds t[i] = 1.0
-    @inbounds x[i] = t
-  end
-  return x
-end
-
-function _params(::Val{D}) where {D}
-  np = numparams(D)
-  nv = numvars(D)
-  k = Vector{TPS{Float64,D}}(undef, np)
-  for i=1:np
-    t = TPS{Float64,D}()
-    @inbounds t[nv+i] = 1.0
-    @inbounds k[i] = t
-  end
-  return k
-end
-
-function _params(d::Descriptor)
-  np = numparams(d)
-  nv = numvars(d)
-  k = Vector{TPS{Float64,GTPSA.Dynamic}}(undef, np)
-  for i=1:np
-    t = TPS{Float64,GTPSA.Dynamic}(use=d)
-    @inbounds t[nv+i] = 1.0
-    @inbounds k[i] = t
-  end
-  return k
-end
-
-function _complexparams(::Val{D}) where {D}
-  np = numparams(D)
-  nv = numvars(D)
-  k = Vector{TPS{ComplexF64,D}}(undef, np)
-  for i=1:np
-    t = TPS{ComplexF64,D}()
-    @inbounds t[nv+i] = 1.0
-    @inbounds k[i] = t
-  end
-  return k
-end
-
-function _complexparams(d::Descriptor)
-  np = numparams(d)
-  nv = numvars(d)
-  k = Vector{TPS{ComplexF64,GTPSA.Dynamic}}(undef, np)
-  for i=1:np
-    t = TPS{ComplexF64,GTPSA.Dynamic}(use=d)
-    @inbounds t[nv+i] = 1.0
-    @inbounds k[i] = t
-  end
-  return k
-end
-
-
-
-"""
-    mono([tpstype, ] monomialindex [, use=(descriptor|tps)])
-
-Returns a `TPS` of type `tpstype` (which defaults to `TPS{Float64,GTPSA.Dynamic}`) with 
-the specified monomial set to 1. Any of the three monomial indexing schemes (by order, sparse 
-monomial, or monomial index -- see the Monomial Indexing section of the GTPSA manual for more 
-details) may be used to specify the monomial to set to one. E.g. a call to this function is 
-equivalent to doing `t = (tpstype)(use=use); t[monomialindex] = 1`
-
-`use` may only be specified if `tpstype <: TPS{T where {T},<:GTPSA.Dynamic}`.
-
-# Examples: Variable/Parameter Index:
+# Examples: By monomial index, and a parameter
 ```julia-repl
-julia> d = Descriptor(3,10,2,10);
+julia> d = Descriptor(3, 10; np=2, po=10, ko=10, to=10);
 
 julia> mono(1)
 TPS64{GTPSA.Dynamic}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      1      1   0   0   |   0   0
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    1     1 0  0
 
-
-julia> mono(ComplexTPS64, 1)
-ComplexTPS64{GTPSA.Dynamic}:
- Real                     Imag                       Order   Exponent
-  1.0000000000000000e+00   0.0000000000000000e+00      1      1   0   0   |   0   0
-
-
-julia> mono(ComplexTPS64{d}, param=2)
-ComplexTPS64{Descriptor(NV=3, MO=10, NP=2, PO=10)}:
- Real                     Imag                       Order   Exponent
-  1.0000000000000000e+00   0.0000000000000000e+00      1      0   0   0   |   0   1
+julia> mono(Val(d), prms=2=>1)
+TPS64{Descriptor(3, 10; np=2, po=10, ko=10, to=10)}:
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    1     0 0  0  5^1
 ```
 
-# Examples: Monomial Index-by-Order
+# Examples: By orders
 ```julia-repl
-julia> mono([1,2,3])
+julia> mono((1,2,3))
 TPS64{GTPSA.Dynamic}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      6      1   2   3   |   0   0
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    6     1 2  3
 
-
-julia> mono([0,0,3,2,1], use=d)
+julia> mono(d, (0,0,3,2,1))
 TPS64{GTPSA.Dynamic}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      6      0   0   3   |   2   1
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    6     0 0  3  4^2  5^1
 
-
-julia> mono(TPS64{d}, [1,0,0,0,1])
-TPS64{Descriptor(NV=3, MO=10, NP=2, PO=10)}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      2      1   0   0   |   0   1
+julia> mono(Val(d), (1,0,0,0,1))
+TPS64{Descriptor(3, 10; np=2, po=10, ko=10, to=10)}:
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    2     1 0  0  5^1
 ```
 
-# Examples: Monomial Index-by-Sparse Monomial
+# Examples: By pairs variable => order
 ```julia-repl
-julia> mono([1=>1])
+julia> mono(1=>1)
 TPS64{GTPSA.Dynamic}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      1      1   0   0   |   0   0
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    1     1 0  0
 
-
-julia> mono([2=>1])
+julia> mono(2=>1)
 TPS64{GTPSA.Dynamic}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      1      0   1   0   |   0   0
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    1     0 1  0
 
-
-julia> mono([1=>1], params=[2=>1], use=d)
+julia> mono(d, 1=>1, prms=2=>1)
 TPS64{GTPSA.Dynamic}:
- Coefficient                Order   Exponent
-  1.0000000000000000e+00      2      1   0   0   |   0   1
+Descriptor(3, 10; np=2, po=10, ko=10, to=10)
+ COEFFICIENT             ORDER   EXPONENTS
+ 1.0000000000000000E+00    2     1 0  0  5^1
 ```
 """
-mono
+mono(d::Descriptor, idx::Vararg{Any,N}; prms=()) where {N} = unit_mono(TPS64{Dynamic}(d), idx, prms)
+mono(::Val{D}, idx::Vararg{Any,N}; prms=()) where {D,N} = unit_mono(TPS64{check_desc(D)}(), idx, prms)
+mono(idx::Vararg{Any,N}; prms=()) where {N} = mono(current_descriptor(), idx...; prms=prms)
 
-function mono(
-  ::Type{TPS{T,D}}, 
-  v::Union{TPSIndexType,Nothing}=nothing; 
-  param::Union{Integer,Nothing}=nothing, 
-  params::Union{SMIndexType,Nothing}=nothing, 
-  use::Union{Descriptor,TPS,Nothing}=nothing
-) where {T<:Union{Float64,ComplexF64},D}
-  if D != Dynamic
-    if !isnothing(use)
-      error("`use` kwarg is incompatible with static Descriptor `TPS` constructor.")
-    end  
-  else
-    if isnothing(use)
-      use = GTPSA.desc_current
-    end
-  end
-  return _mono(TPS{T,D}, v, param, params, use)
+function unit_mono(t::TPS64, idx, prms)
+  idx === () && prms === () || (t[idx..., prms=prms] = 1)
+  return t
 end
-
-# These all use dynamic resolution:
-mono(
-  ::Type{TPS{T}}, 
-  v::Union{TPSIndexType,Nothing}=nothing; 
-  param::Union{Integer,Nothing}=nothing, 
-  params::Union{SMIndexType,Nothing}=nothing, 
-  use::Union{Descriptor,TPS}=GTPSA.desc_current
-) where {T<:Union{Float64,ComplexF64}} = mono(TPS{T,Dynamic}, v, param=param, params=params, use=use)
-
-mono(
-  v::Union{TPSIndexType,Nothing}=nothing; 
-  param::Union{Integer,Nothing}=nothing, 
-  params::Union{SMIndexType,Nothing}=nothing, 
-  use::Union{Descriptor,TPS}=GTPSA.desc_current
-) = mono(TPS{Float64,Dynamic}, v, param=param, params=params, use=use)
-
-# This is deprecated
-complexmono(
-  v::Union{TPSIndexType,Nothing}=nothing; 
-  param::Union{Integer,Nothing}=nothing, 
-  params::Union{SMIndexType,Nothing}=nothing, 
-  use::Union{Descriptor,TPS}=GTPSA.desc_current
-) = (Base.depwarn("`complexmono` is deprecated, use `mono` instead.", :complexmono, force=true);
-     mono(TPS{ComplexF64,Dynamic}, v, param=param, params=params, use=use))
-
-
-
-# Variable/parameter:
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Integer,
-  param::Nothing,
-  params::Nothing,
-  use::Union{Descriptor,TPS}
-) where {T<:Union{Float64,ComplexF64},D<:Dynamic} = (t = TPS{T,D}(use=use); t[v] = 1; return t)
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Integer,
-  param::Nothing,
-  params::Nothing,
-  use::Nothing
-) where {T<:Union{Float64,ComplexF64},D} = (t = TPS{T,D}(); t[v] = 1; return t)
-
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Nothing, 
-  param::Integer, 
-  params::Nothing,
-  use::Union{Descriptor,TPS}
-) where {T<:Union{Float64,ComplexF64},D<:Dynamic} = (t = TPS{T,D}(use=use); t[param=param] = 1; return t)
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Nothing, 
-  param::Integer, 
-  params::Nothing,
-  use::Nothing
-) where {T<:Union{Float64,ComplexF64},D} = (t = TPS{T,D}(); t[param=param] = 1; return t)
-
-
-# Default to empty if nothing passed
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Nothing, 
-  param::Nothing, 
-  params::Nothing,
-  use::Union{Descriptor,TPS}
-) where  {T<:Union{Float64,ComplexF64},D<:Dynamic} = TPS{T,D}(use=use)
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Nothing, 
-  param::Nothing, 
-  params::Nothing,
-  use::Nothing
-) where  {T<:Union{Float64,ComplexF64},D} = TPS{T,D}()
-
-
-# Monomial by order:
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::MIndexType, 
-  param::Nothing, 
-  params::Nothing,
-  use::Union{Descriptor,TPS}
-) where {T<:Union{Float64,ComplexF64},D<:Dynamic} = (t = TPS{T,D}(use=use); t[v] = 1.0; return t)
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::MIndexType, 
-  param::Nothing, 
-  params::Nothing,
-  use::Nothing
-) where {T<:Union{Float64,ComplexF64},D} = (t = TPS{T,D}(); t[v] = 1.0; return t)
-
-# Monomial by sparse monomial:
-_mono(
-  ::Type{TPS{T,D}},
-  v::SMIndexType, 
-  param::Nothing,
-  params::SMIndexType,
-  use::Union{Descriptor,TPS}
-) where {T<:Union{Float64,ComplexF64},D<:Dynamic} = (t = TPS{T,D}(use=use); t[v, params=params] = 1.0; return t)
-
-_mono(
-  ::Type{TPS{T,D}},
-  v::SMIndexType, 
-  param::Nothing,
-  params::SMIndexType,
-  use::Nothing
-) where {T<:Union{Float64,ComplexF64},D} = (t = TPS{T,D}(); t[v, params=params] = 1.0; return t)
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::SMIndexType, 
-  param::Nothing, 
-  params::Nothing,
-  use::Union{Descriptor,TPS}
-) where {T<:Union{Float64,ComplexF64},D<:Dynamic} = (t = TPS{T,D}(use=use); t[v] = 1.0; return t)
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::SMIndexType, 
-  param::Nothing, 
-  params::Nothing,
-  use::Nothing
-) where {T<:Union{Float64,ComplexF64},D} = (t = TPS{T,D}(); t[v] = 1.0; return t)
-
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Nothing, 
-  param::Nothing, 
-  params::SMIndexType,
-  use::Union{Descriptor,TPS}
-) where {T<:Union{Float64,ComplexF64},D<:Dynamic} = (t = TPS{T,D}(use=use); t[params=params] = 1.0; return t)
-
-_mono(
-  ::Type{TPS{T,D}}, 
-  v::Nothing, 
-  param::Nothing, 
-  params::SMIndexType,
-  use::Nothing
-) where {T<:Union{Float64,ComplexF64},D} = (t = TPS{T,D}(); t[params=params] = 1.0; return t)
-
-# Throw error if no above use cases satisfied:
-_mono(::Type, v, param, params, use) = error("Invalid monomial specified. Please use ONE of variable/parameter index, index by order, or index by sparse monomial.")

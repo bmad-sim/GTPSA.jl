@@ -1,53 +1,25 @@
+# As the call of the constructor that gives this Descriptor: `ko` with two or more parameters (by
+# default there are no cross terms of parameters), `to` with parameters, `no` if not uniform
 function show(io::IO, d::Descriptor)
-  d.desc == C_NULL && (println(io, "Null"); return)
-  print(io, "Descriptor(")
+  d.desc == C_NULL && (print(io, "Null"); return)
   desc = unsafe_load(d.desc)
-  mo = desc.mo
-  nv = desc.nv
-  np = desc.np
-  nn = desc.nn
-  po = desc.po
-  uno = desc.uno
-  no_ = unsafe_wrap(Vector{Cuchar}, desc.no, nn)
-  no = convert(Vector{Int}, no_)
-
-  if np != 0 || uno != 0
-    print(io, "NV=$nv, MO=$mo, NP=$np, PO=$po")
-  else
-    print(io, "NV=$nv, MO=$mo")
-  end
-
-  if uno != 0
-    # print variables
-    print(io, ", NO=[")
-    for i in 1:2:nv-1
-      if i == 1
-        @printf(io, " %hhu %hhu", no[i], no[i+1])
-      else
-        @printf(io, "  %hhu %hhu", no[i], no[i+1])
-      end
-    end
-    if mod(nv, 2) != 0
-      @printf(io, "  %hhu", no[nv])
-    end
-
-    for i in nv+1:nv+np
-      if no[i] != po
-        @printf(io, "  %d^%hhu", i, no[i])
-      end
-    end
-    print(io, "]")
-    # FOR(i,nv,nv+np) if (ords[i] != po) fprintf(stream, "  %d^%hhu", i+1, ords[i]);
+  nv, np, nn = Int(desc.nv), Int(desc.np), Int(desc.nn)
+  print(io, "Descriptor($nv, $(Int(desc.vo))")
+  np > 0 && print(io, "; np=$np, po=$(Int(desc.po))")
+  np > 1 && print(io, ", ko=$(Int(desc.ko))")
+  np > 0 && print(io, ", to=$(Int(desc.mo))")
+  if desc.uno != 0
+    print(io, np > 0 ? ", " : "; ", "no=", Int.(unsafe_wrap(Vector{Cuchar}, desc.no, nn)))
   end
   print(io, ")")
   return
 end
 
-function format_tps_contents(t::TPS{T,D}) where {T,D}
+function format_tps_contents(t::TPS)
   tmp, __ = mktemp()
   fout = open(tmp, "w+")
   redirect_stdout(fout) do
-    if T == Float64
+    if numtype(t) == Float64
       GTPSA.mad_tpsa_print(t, "", GTPSA.show_eps, Int32(1), C_NULL)
     else
       GTPSA.mad_ctpsa_print(t, "", GTPSA.show_eps, Int32(1), C_NULL)
@@ -66,7 +38,7 @@ function format_tps_contents(t::TPS{T,D}) where {T,D}
   return lines
 end
 
-function show(io::IO, t::TPS{T,D}) where {T,D}
+function show(io::IO, t::TPS{D}) where {D}
   print(io, typeof(t))
   print(io, ":\n")
   extralines = 0
@@ -89,7 +61,7 @@ function show(io::IO, t::TPS{T,D}) where {T,D}
   return
 end
 
-function show_vec(io, m::AbstractArray{<:TPS{T,D}}) where {T,D}
+function show_vec(io, m::AbstractArray{<:TPS{D}}) where {D}
   N = length(m)
   lines_used = 0
   if N < 1
@@ -151,6 +123,10 @@ function show_vec(io, m::AbstractArray{<:TPS{T,D}}) where {T,D}
     push!(tpsouts, join(lines, '\n')) 
   end
   
+  if isempty(tpsouts) # (no line of a TPS fits in the display)
+    print(io, "       ... (Output truncated)")
+    return
+  end
   line_length = findmax(tpsouts) do tpsout
     findmax(length.(split(tpsout, '\n')))[1]
   end
@@ -170,5 +146,5 @@ function show_vec(io, m::AbstractArray{<:TPS{T,D}}) where {T,D}
   return
 end
 
-show(io::IO, m::AbstractArray{<:TPS{T}}) where {T} = show_vec(io, m)
-show(io::IO, ::MIME"text/plain", m::AbstractArray{<:TPS{T}}) where {T} = show_vec(io, m)
+show(io::IO, m::AbstractArray{<:TPS{D}}) where {D} = show_vec(io, m)
+show(io::IO, ::MIME"text/plain", m::AbstractArray{<:TPS{D}}) where {D} = show_vec(io, m)

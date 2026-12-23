@@ -10,9 +10,11 @@ the monomials, monomial indexing function, and pre-allocated permanent temporari
 - `nn::Cint`                   -- Number of variables + number of parameters, `nn = nv+np <= 100000`
 - `nv::Cint`                   -- Number of variables
 - `np::Cint`                   -- Number of parameters
-- `mo::Cuchar`                 -- Max order of both variables AND parameters
-- `po::Cuchar`                 -- Max order of parameters
+- `mo::Cuchar`                 -- Max order of the monomials (total order)
+- `po::Cuchar`                 -- Max order of the parameters part of a monomial
 - `sh::Cuchar`                 -- shared with id or -1
+- `vo::Cuchar`                 -- Max order of the variables part of a monomial
+- `ko::Cuchar`                 -- Max order of the parameters part of monomials with 2+ parameters
 - `no::Ptr{Cuchar}`            -- Array of orders of each variable (first `nv` entries) and parameters (last `np` entries), length `nn`. Note: In C this is `const`
 
 - `uno::Cint`                  -- User provided array of orders of each variable/parameter (with `mad_desc_newvpo`)
@@ -41,11 +43,7 @@ the monomials, monomial indexing function, and pre-allocated permanent temporari
 - `dst_n::Cdouble`             -- density count
 - `dst_mu::Cdouble`            -- density mean
 - `dst_var::Cdouble`           -- density variance
-
-- `t::Ptr{Ptr{Cvoid}}`         -- Temporary array contains 8 pointers to `TPS{Float64}`s already initialized
-- `ct::Ptr{Ptr{Cvoid}}`        -- Temporary array contains 8 pointers to `TPS{ComplexF64}`s already initialized
-- `ti::Ptr{Cint}`              -- idx of tmp used by each thread (length = # threads)
-- `cti::Ptr{Cint}`             -- idx of tmp used by each thread (length = # threads)                                                                                              
+                                                                                              
 """
 struct Desc
   id::Cint                   
@@ -55,6 +53,8 @@ struct Desc
   mo::Cuchar                 
   po::Cuchar     
   sh::Cuchar            
+  vo::Cuchar
+  ko::Cuchar
   no::Ptr{Cuchar}            
 
   uno::Cint                  
@@ -83,11 +83,6 @@ struct Desc
   dst_n::Cdouble
   dst_mu::Cdouble
   dst_var::Cdouble
-
-  t::Ptr{Ptr{Cvoid}}         
-  ct::Ptr{Ptr{Cvoid}}        
-  ti::Ptr{Cint}              
-  cti::Ptr{Cint}             
 end
 
 """
@@ -110,46 +105,52 @@ end
 
 
 """
-    mad_desc_newvp(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar)::Ptr{Desc}
+    mad_desc_newvp(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, ko_::Cuchar, to_::Cuchar)::Ptr{Desc}
 
-Creates a TPSA descriptor with the specifed number of variables, maximum order, number of 
-parameters, and parameter order.
+Creates a TPSA descriptor with the specifed number of variables, maximum order of the variables, 
+number of parameters, parameter order, parameter cross terms order, and total order.
 
 ### Input
 - `nv`  -- Number of variables
-- `mo`  -- Maximum order of TPSA INCLUDING PARAMETERS, `mo = max(1, mo)`
+- `mo`  -- Maximum order of the variables, `mo = max(1, mo)`
 - `np_` -- (Optional) Number of parameters, default is 0
 - `po_` -- (Optional) Order of parameters, `po = max(1, po_)`
+- `ko_` -- (Optional) Order of the parameters cross terms, `ko = ko_ ? min(ko_, po) : 1` 
+           (`np >= 2`)
+- `to_` -- (Optional) Total order of the TPSA, `to = to_ ? min(to_, mo+po) : mo+po`, `mo <= to`
 
 ### Output
-- `ret` -- Descriptor with the specified `nv`, `mo`, `np`, and `po`
+- `ret` -- Descriptor with the specified `nv`, `mo`, `np`, `po`, `ko`, and `to`
 """
-function mad_desc_newvp(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar)::Ptr{Desc}
-  ret = @ccall MAD_TPSA.mad_desc_newvp(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar)::Ptr{Desc}
+function mad_desc_newvp(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, ko_::Cuchar, to_::Cuchar)::Ptr{Desc}
+  ret = @ccall MAD_TPSA.mad_desc_newvp(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, ko_::Cuchar, to_::Cuchar)::Ptr{Desc}
   return ret
 end
 
 
 """
-    mad_desc_newvpo(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, no_)::Ptr{Desc}
+    mad_desc_newvpo(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, ko_::Cuchar, to_::Cuchar, no_)::Ptr{Desc}
 
-Creates a TPSA descriptor with the specifed number of variables, maximum order for both variables and parameters, number of parameters, 
-parameter order, and individual variable/parameter orders specified in `no`. The first `nv` entries in `no` 
-correspond to the variables' orders and the next `np` entries correspond the parameters' orders.
+Creates a TPSA descriptor with the specifed number of variables, maximum order of the variables, 
+number of parameters, parameter order, parameter cross terms order, total order, and individual 
+variable/parameter orders specified in `no`. The first `nv` entries in `no` correspond to the 
+variables' orders and the next `np` entries correspond the parameters' orders.
 
 ### Input
 - `nv`   -- Number of variables
-- `mo`   -- Maximum order of TPSA (`mo = max(mo , no[0 :nn-1])`, `nn = nv+np`)
+- `mo`   -- Maximum order of the variables (`mo = max(1, mo , no[0 :nv-1])`)
 - `np_`  -- (Optional) Number of parameters, default is 0
-- `po_`  -- (Optional) Order of parameters (`po = max(po_, no[nv:nn-1])`, `po <= mo`)
+- `po_`  -- (Optional) Order of parameters (`po = max(1, po_, no[nv:nn-1])`, `nn = nv+np`)
+- `ko_`  -- (Optional) Order of the parameters cross terms, as in `mad_desc_newvp`
+- `to_`  -- (Optional) Total order of the TPSA, as in `mad_desc_newvp`
 - `no_`  -- (Optional) Array of orders of variables and parameters
 
 ### Output
-- `ret` -- Descriptor with the specified `nv`, `mo`, `np`, `po`, `no`.
+- `ret` -- Descriptor with the specified `nv`, `mo`, `np`, `po`, `ko`, `to`, `no`.
 """
-function mad_desc_newvpo(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, no_)::Ptr{Desc}
+function mad_desc_newvpo(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, ko_::Cuchar, to_::Cuchar, no_)::Ptr{Desc}
   typeof(no_) == Ptr{Nothing} || eltype(no_) == Cuchar || error("no_ must have eltype Cuchar if provided!")
-  ret = @ccall MAD_TPSA.mad_desc_newvpo(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, no_::Ptr{Cuchar})::Ptr{Desc}
+  ret = @ccall MAD_TPSA.mad_desc_newvpo(nv::Cint, mo::Cuchar, np_::Cint, po_::Cuchar, ko_::Cuchar, to_::Cuchar, no_::Ptr{Cuchar})::Ptr{Desc}
   return ret
 end
 

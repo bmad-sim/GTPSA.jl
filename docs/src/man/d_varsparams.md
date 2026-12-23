@@ -1,68 +1,52 @@
-# [`vars`, `params`](@id varsparams)
+# [`vars`, `prms`](@id varsparams)
 *Creates a vector of TPSs corresponding to each variable/parameter in the GTPSA*
 ## Syntax
 ```
 # Dynamic Descriptor Resolution:
-Δx  = vars([descriptor|tps])
-Δk  = params([descriptor|tps])
-Δx  = complexvars([descriptor|tps])
-Δk  = complexparams([descriptor|tps])
+Δx  = vars(descriptor)
+Δk  = prms(descriptor)
 
 # Static Descriptor Resolution:
-Δx  = @vars(descriptor [,complex=bool])
-Δk  = @params(descriptor [,complex=bool])
+Δx  = vars(Val(descriptor))
+Δk  = prms(Val(descriptor))
 ```
 
 ## Dynamic `Descriptor` Resolution
-`Δx = vars([descriptor|tps])` creates a vector of `TPS`s corresponding to each of the variables in the GTPSA given by `descriptor|tps`, which defaults to `GTPSA.desc_current` if not provided.
+`Δx = vars(descriptor)` creates a vector of `TPS64`s corresponding to each of the variables in the GTPSA given by `descriptor`.
 
 ------
 
-`Δk = params([descriptor|tps])` creates a vector of `TPS`s corresponding to each of the parameters in the GTPSA given by `descriptor|tps`, which defaults to `GTPSA.desc_current` if not provided
+`Δk = prms(descriptor)` creates a vector of `TPS64`s corresponding to each of the parameters in the GTPSA given by `descriptor`.
 
 ------ 
-`Δx = complexvars([descriptor|tps])` creates a vector of complex `TPS`s corresponding to each of the variables in the GTPSA given by `descriptor|tps`, which defaults to `GTPSA.desc_current` if not provided.
-
-------
-
-`Δk = complexparams([descriptor|tps])` creates a vector of complex `TPS`s corresponding to each of the parameters in the GTPSA given by `descriptor|tps`, which defaults to `GTPSA.desc_current` if not provided
-
+Without `descriptor`, `vars()` and `prms()` use `GTPSA.desc_current`. For `ComplexTPS64`s, use `complex.(vars(descriptor))`; real and complex `TPS`s can also be mixed in expressions, e.g. `Δx[1] + im*Δx[2]`.
 
 ### Examples
 ```@repl desc4
 using GTPSA;  #hide
-d5 = Descriptor(3, 5, 2, 5); # 3 vars, 2 params, all to order 5
+d5 = Descriptor(3, 5; np=2, po=5, to=5); # 3 vars, 2 params, all to order 5
 Δx = vars(d5)
-Δxc = complexvars(d5)
-Δkc = complexparams(d5)
+Δk = prms(d5)
+z = Δx[1] + im*Δx[2]
 ```
 
 ## Static `Descriptor` Resolution
-`Δx = @vars(descriptor)` creates a vector of `TPS`s corresponding to each of the variables in the GTPSA `descriptor`
+`Δx = vars(Val(descriptor))` creates a vector of `TPS64{descriptor}`s corresponding to each of the variables in the GTPSA `descriptor`.
 
 ------
 
-`Δk = @params(descriptor)` creates a vector of `TPS`s corresponding to each of the parameters in the GTPSA `descriptor`
-
-### Optional Argument
-
-`complex` if `true`, will return the corresponding `TPS`s as `ComplexTPS64`. Default is `false`.
+`Δk = prms(Val(descriptor))` creates a vector of `TPS64{descriptor}`s corresponding to each of the parameters in the GTPSA `descriptor`.
 
 ### Examples
 ```@repl desc5
 using GTPSA;  #hide
-d5 = Descriptor(3, 5, 2, 5); # 3 vars, 2 params, all to order 5
-Δx = @vars(d5)
-Δxc = @vars(d5, complex=true)
-Δk = @params(d5, complex=true)
+d5 = Descriptor(3, 5; np=2, po=5, to=5); # 3 vars, 2 params, all to order 5
+Δx = vars(Val(d5))
+Δk = prms(Val(d5))
 ```
 
 ## Documentation
 ```@docs
 vars
-params
-complexvars
-complexparams
-@vars
-@params
+prms
 ```

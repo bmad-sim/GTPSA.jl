@@ -29,7 +29,7 @@ d6 = Descriptor(2, 6); # 2 variables to 6th order
 Δx = vars(d6) 
 ```
 
-The result is a `TPS` vector function ``\begin{bmatrix} \Delta x_1 \\ \Delta x_2 \end{bmatrix}`` corresponding directly to each variable. `TPS64` is an alias for `TPS{Float64}`, which are `TPS`s that represent 64-bit floats. Likewise, `ComplexTPS64` is an alias for `TPS{ComplexF64}`. Currently, GTPSA only supports `TPS`s which represent `Float64` and `ComplexF64` numbers. 
+The result is a `TPS` vector function ``\begin{bmatrix} \Delta x_1 \\ \Delta x_2 \end{bmatrix}`` corresponding directly to each variable. `TPS64`s are `TPS`s that represent 64-bit floats. Likewise, `ComplexTPS64`s represent 64-bit complex numbers. Currently, GTPSA only supports `TPS`s which represent `Float64` and `ComplexF64` numbers. 
 
  Now let's use this to compute the Maclaurin series of the function ``f(\vec{x}) = \cos{(x_1)} + \textrm{i}\sin{(x_2)}``:
 
@@ -49,12 +49,13 @@ x0 = [-pi/2, pi/2];
 ft = f(x0 + Δx)
 ```
 
-`ft` is a `TPS` containing the expansion of `f` around ``(-\pi/2,\pi/2)`` up to 6th order, with the variables specifying deviations from ``(-\pi/2,\pi/2)``. Note how some of the monomial coefficients are small but nonzero due to floating point roundoff error. To hide the display of small monomial coefficients below a certain absolute value, we can set the global variable `GTPSA.show_eps`:
+`ft` is a `TPS` containing the expansion of `f` around ``(-\pi/2,\pi/2)`` up to 6th order, with the variables specifying deviations from ``(-\pi/2,\pi/2)``. Monomial coefficients with an absolute value below the global variable `GTPSA.show_eps` (default `1e-14`) are not displayed. Some of the monomial coefficients of `ft` are small but nonzero due to floating point roundoff error; setting `GTPSA.show_eps` to zero displays them:
 
 
 ```@example 1
-GTPSA.show_eps = 1e-15
+GTPSA.show_eps = 0.0
 println(ft)
+GTPSA.show_eps = 1e-14 #hide
 ```
 !!! note
     Setting `GTPSA.show_eps` does not actually reset any monomial coefficients in the `TPS`s equal to zero, rather just suppresses their output when `show`ing any `TPS`.
@@ -141,12 +142,11 @@ After defining a `Descriptor`, we can construct a `TPS` using any of the followi
 ```@repl
 using GTPSA;  # hide
 d = Descriptor(3, 5); # 3 variables to 5th order
-t = TPS64(use=d) # Constructs a blank `TPS` with `Descriptor` `d`
-t1 = TPS64(1.0, use=d) # Constructs a `TPS` with scalar part set to 1.0
-t1c = ComplexTPS64(1.0, use=d) # Equivalent to `TPS{ComplexF64,GTPSA.Dynamic}(1.0)`
-t1im = TPS(1.0im, use=d) # If the number type is not specified, then it is inferred
+t = TPS64(d) # Constructs a blank `TPS` with `Descriptor` `d`
+t1 = TPS64(1.0, d) # Constructs a `TPS` with scalar part set to 1.0
+t1c = ComplexTPS64(1.0, d) # Equivalent to `ComplexTPS64{GTPSA.Dynamic}(1.0, d)`
 ```
-When constructing `TPS`s in this manner, it is important to include the `Descriptor` in the `use` keyword argument of the constructor, to ensure the `Descriptor` of the `TPS` is correct. If it is not included, then the `Descriptor` of the `TPS` will be that in the [global variable](@ref global) `GTPSA.desc_current`, which is always set with the latest defined `Descriptor`. Alternatively, `GTPSA.jl` provides the ability to store the `Descriptor` in the `TPS` type itself. See the [advanced topics](@ref descmodes) section of the documentation for more details.
+When constructing `TPS`s in this manner, it is important to pass the `Descriptor` to the constructor, to ensure the `Descriptor` of the `TPS` is correct. If it is not included, then the `Descriptor` of the `TPS` will be that in the [global variable](@ref global) `GTPSA.desc_current`, which is always set with the latest defined `Descriptor`. Alternatively, `GTPSA.jl` provides the ability to store the `Descriptor` in the `TPS` type itself. See the [advanced topics](@ref descmodes) section of the documentation for more details.
 
 ## Partial Derivative Getting/Setting
 ### Individual Monomial Coefficient
@@ -156,8 +156,8 @@ When constructing `TPS`s in this manner, it is important to include the `Descrip
 Individual monomial coefficients in a `TPS` `t` can be get/set with three methods of indexing:
 
 1. **By Monomial Index:** `t[idx::Integer]`. Indexes the `TPS` with all monomials sorted by order. For example, for a `TPS` with two variables ``Δx_1`` and ``Δx_2``, the ``Δx_1`` monomial is indexed with `t[1]` and the ``Δx_1^2`` monomial is indexed with `t[3]`. The zeroth order part, or the *scalar* part of the TPS, can be indexed with `t[0]`.
-2. **By Order:** `t[[<Δx_1 order>, ..., <Δx_NV order>]]`. For example, for a `TPS` with three variables ``Δx_1``, ``Δx_2``, and ``Δx_3``, the ``Δx_1^3Δx_2^1`` monomial coefficient is accessed with `t[[3,1,0]]` or equivalently `t[[3,1]]`, as leaving out trailing zeros for unincluded variables is allowed. A tuple is also allowed instead of a vector for the list of orders.
-3. **By Sparse Monomial:** `t[[<ix_var> => <order>, ...]]`. This method of indexing is convenient when a `TPS` contains many variables and parameters. For example, for a `TPS` with variables ``Δx_1,Δx_2,...Δx_{100}``, the ``Δx_{1}^3Δx_{99}^1`` monomial coefficient is accessed with `t[[1=>3, 99=>1]]`. A tuple is also allowed instead of a vector for the list of pairs.
+2. **By Order:** `t[(<Δx_1 order>, ..., <Δx_NV order>)]`. For example, for a `TPS` with three variables ``Δx_1``, ``Δx_2``, and ``Δx_3``, the ``Δx_1^3Δx_2^1`` monomial coefficient is accessed with `t[(3,1,0)]` or equivalently `t[(3,1)]`, as leaving out trailing zeros for unincluded variables is allowed. A vector is also allowed instead of a tuple for the list of orders.
+3. **By Pairs:** `t[<ix_var> => <order>, ...]`. This method of indexing is convenient when a `TPS` contains many variables and parameters. For example, for a `TPS` with variables ``Δx_1,Δx_2,...Δx_{100}``, the ``Δx_{1}^3Δx_{99}^1`` monomial coefficient is accessed with `t[1=>3, 99=>1]`.
 
 These three methods of indexing are best shown with an example:
 
@@ -165,7 +165,7 @@ These three methods of indexing are best shown with an example:
 using GTPSA;  #hide
 # Example of indexing by monomial index -----------
 d = Descriptor(3, 10);
-t = TPS(); # or equivalently TPS{Float64,GTPSA.Dynamic}()
+t = TPS64(); # or equivalently TPS64{GTPSA.Dynamic}()
 
 t[0] = 0;
 t[1] = 1;
@@ -187,27 +187,27 @@ t
 using GTPSA; #hide
 # Example of indexing by order -----------
 d = Descriptor(3, 10);
-t = TPS();
+t = TPS64();
 
-t[[0]] = 1;
-t[[1]] = 2;
-t[[0,1]] = 3;
-t[(0,0,1)] = 4;  # Tuples also allowed
-t[(2,1,3)] = 5;
+t[(0,)] = 1;
+t[(1,)] = 2;
+t[(0,1)] = 3;
+t[(0,0,1)] = 4;
+t[[2,1,3]] = 5;  # Vectors also allowed
 
 t
 ```
 
 ```@example 
 using GTPSA;  #hide
-# Example of indexing by sparse monomial -----------
+# Example of indexing by pairs -----------
 d = Descriptor(3, 10);
-t = TPS();
+t = TPS64();
 
-t[[1=>1]] = 2;
-t[[2=>1]] = 3;
-t[[3=>1]] = 4;
-t[(1=>2,2=>1,3=>3)] = 5;  # Tuples also allowed
+t[1=>1] = 2;
+t[2=>1] = 3;
+t[3=>1] = 4;
+t[1=>2, 2=>1, 3=>3] = 5;
 
 t
 ```
@@ -245,30 +245,29 @@ d = Descriptor(5, 10);
 Δx = vars(d);
 
 f = 2*Δx[1]^2*Δx[3] + 3*Δx[1]^2*Δx[2]*Δx[3]*Δx[4]^2*Δx[5] + 6*Δx[3] + 5;
-g = f[[2,:,1]];
-h = f[[2,:,1,:]];
+g = f[(2,:,1)];
+h = f[(2,:,1,:)];
 
 print(f)
 print(g)
 print(h)
 ```
 
-A `TPS` can also be sliced with indexing by sparse monomial. In this case, if a colon is included anywhere in the sparse monomial index, then all orders of all variables not explicity specified will be included:
+A `TPS` can also be sliced with indexing by pairs. In this case, a colon in place of an order includes all orders of that variable, and if a colon is included anywhere among the pairs, then all orders of all variables not explicity specified will be included:
 
 ```@example slice
- # Colon position does not matter in sparse-monomial indexing
-g = f[[1=>2, :, 3=>1, 4=>0, 5=>0]];
-h = f[[1=>2, 3=>1, :]];
+g = f[1=>2, 2=>:, 3=>1];
+h = f[1=>2, 3=>1, :];  # (the position of the colon does not matter)
 
 print(g)
 print(h)
 ```
 
-## `@FastGTPSA`/`@FastGTPSA!` Macros
+## `@FastTPSA`/`@FastTPSA!` Macros
 
-The macros [`@FastGTPSA`/`@FastGTPSA!`](@ref fastgtpsa) can be used to speed up evaluation of expressions that may contain `TPS`s. **Both macros are completely transparent to all other types, so they can be prepended to any existing expressions while still maintaining type-generic code.** Any functions in the expression that are not overloaded by GTPSA will be ignored. Both macros do **NOT** use any `-ffast-math` business (so still IEEE compliant), but instead will use a thread-safe pre-allocated buffer in the `Descriptor` for any temporaries that may be generated during evaluation of the expression.
+The macros [`@FastTPSA`/`@FastTPSA!`](@ref fastgtpsa) of TPSAInterface.jl, exported by GTPSA, can be used to speed up evaluation of expressions that may contain `TPS`s (`@FastGTPSA`/`@FastGTPSA!` are aliases). **For any other type the expression is evaluated exactly as written, so they can be prepended to any existing expressions while still maintaining type-generic code.** Both macros do **NOT** use any `-ffast-math` business (so still IEEE compliant), but instead will use a stack of temporaries owned by the current task for any temporaries that may be generated during evaluation of the expression.
 
-The first macro, `@FastGTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires two allocations), instead of a `TPS` for every temporary:
+The first macro, `@FastTPSA` can be prepended to an expression following assignment (`=`, `+=`, etc) to only construct one `TPS` (which requires one allocation), instead of a `TPS` for every temporary:
 
 ```@repl
 using GTPSA, BenchmarkTools
@@ -277,16 +276,16 @@ d = Descriptor(3, 7);  Δx = vars(d);
 
 @btime $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
 
-@btime @FastGTPSA $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
+@btime @FastTPSA $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
 
 y = rand(3); # transparent to non-TPS types
 
 @btime $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
 
-@btime @FastGTPSA $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
+@btime @FastTPSA $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
 ```
 
-The second macro, `@FastGTPSA!` can be prepended to the left-hand side of an assignment, and will fill a preallocated `TPS` with the result of an expression. `@FastGTPSA!` will calculate a `TPS` expression with _zero_ allocations, and will still have no impact if a non-TPS type (even if immutable) is used. The only requirement is that all symbols in the expression are defined:
+The second macro, `@FastTPSA!` can be prepended to the left-hand side of an assignment, and will fill a preallocated `TPS` with the result of an expression. `@FastTPSA!` will calculate a `TPS` expression with _zero_ allocations, and will still have no impact if a non-TPS type (even if immutable) is used. The only requirement is that all symbols in the expression are defined:
 
 ```@repl
 using GTPSA, BenchmarkTools # hide
@@ -294,14 +293,14 @@ d = Descriptor(3, 7); Δx = vars(d); # hide
 
 t = ComplexTPS64(); # pre-allocate
 
-@btime @FastGTPSA! $t = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im; 
+@btime @FastTPSA! $t = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im; 
 
 y = rand(3); @gensym z; # transparent to non-TPS types
 
-@btime @FastGTPSA! $z = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
+@btime @FastTPSA! $z = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
 ```
 
-Both `@FastGTPSA` and `@FastGTPSA!` can also be prepended to a block of code, in which case they are applied to each assignment in the block:
+Both `@FastTPSA` and `@FastTPSA!` can also be prepended to a block of code, in which case they are applied to each assignment in the block:
 
 ```@repl
 using GTPSA, BenchmarkTools # hide
@@ -309,7 +308,7 @@ d = Descriptor(3, 7); Δx = vars(d);
 
 y = rand(3);
 
-@btime @FastGTPSA begin
+@btime @FastTPSA begin
         t1 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         t2 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         z  = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
@@ -317,7 +316,7 @@ y = rand(3);
 
 t3 = ComplexTPS64(); t4 = ComplexTPS64(); @gensym w;
 
-@btime @FastGTPSA! begin
+@btime @FastTPSA! begin
         $t3 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         $t4 = $Δx[1]^3*sin($Δx[2])/log(2+$Δx[3])-exp($Δx[1]*$Δx[2])*im;
         $w  = $y[1]^3*sin($y[2])/log(2+$y[3])-exp($y[1]*$y[2])*im;
@@ -325,19 +324,7 @@ t3 = ComplexTPS64(); t4 = ComplexTPS64(); @gensym w;
 
 ```
 
-Both macros are also compatible with broadcasted, vectorized operators:
-
-```@repl
-using GTPSA, BenchmarkTools # hide
-d = Descriptor(3, 7); Δx = vars(d); y = rand(3);
-@btime @FastGTPSA begin
-        out = @. $Δx^3*sin($y)/log(2+$Δx)-exp($Δx*$y)*im;
-       end;
-out = zeros(ComplexTPS64, 3); # pre-allocate
-@btime @FastGTPSA! begin
-        @. $out = $Δx^3*sin($y)/log(2+$Δx)-exp($Δx*$y)*im;
-       end;
-```
+Broadcasted, vectorized expressions (with `f.(x)`, `.+`, `.=` or `@.`) are not rewritten by the macros: they are evaluated as usual.
 
 The advantages of using the macros become especially apparent in more complicated systems. See our [example](https://github.com/bmad-sim/GTPSA.jl/blob/main/benchmark/track.jl) where we observed a significant speedup.
 
