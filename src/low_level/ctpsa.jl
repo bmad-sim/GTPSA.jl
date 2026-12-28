@@ -234,8 +234,8 @@ end
 """
     mad_ctpsa_cutord!(t::ComplexTPS, r::ComplexTPS, ord::Cint)
 
-Cuts the TPSA off at the given order and above, or if `ord` is negative, will cut orders below 
-`abs(ord)` (e.g. if `ord` = -3, then orders 0-3 are cut off).
+Cuts the TPSA off at the given order and above, or if `ord` is zero or negative, will cut orders at and 
+below `abs(ord)` (e.g. if `ord` = -3, then orders 0-3 are cut off).
 
 ### Input
 - `t`   -- Source complex TPSA

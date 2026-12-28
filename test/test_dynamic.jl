@@ -1382,6 +1382,18 @@ end
   end
 end
 
+@testset "Dynamic: cutord at positive, zero and negative orders" begin
+  z = vars(Descriptor(2, 3))
+  for c in (1.0, 1.0 + 0.5im)
+    t = c*(1 + z[1] + z[2])^3
+    for ord in -4:4
+      r = GTPSA.cutord(t, ord)
+      # 0 is as the negative orders: only the scalar part is removed
+      @test all(o -> GTPSA.getord(r, o) == ((ord > 0 ? o < ord : o > -ord) ? GTPSA.getord(t, o) : zero(t)), 0:3)
+    end
+  end
+end
+
 @testset "Dynamic: Inverse of maps and division by cancellation (LAPACK)" begin
   d = Descriptor(4, 4)
   z = vars(d)

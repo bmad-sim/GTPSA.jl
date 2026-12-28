@@ -275,7 +275,7 @@ getord(t1::TPS, order::Integer) = (t = zero(t1); getord!(t, t1, order); return t
     cutord!(t::TPS, t1::TPS, order::Integer) -> t
 
 Cuts out the monomials in `t1` at the given order and above. Or, if `order` 
-is negative, will cut monomials with orders at and below `abs(order)`. `t` 
+is zero or negative, will cut monomials with orders at and below `abs(order)`. `t` 
 is set to the result. See the documentation for `cutord` for examples.
 """
 cutord!(t::TPS64, t1::TPS64, order::Integer) = (mad_tpsa_cutord!(t1, t, Cint(order)); return t)
@@ -287,7 +287,8 @@ cutord!(t::ComplexTPS64, t1::ComplexTPS64, order::Integer) =
     cutord(t1::TPS, order::Integer)
 
 Cuts out the monomials in `t1` at the given order and above. Or, if `order` 
-is negative, will cut monomials with orders at and below `abs(order)`.
+is zero or negative, will cut monomials with orders at and below `abs(order)`: 
+`cutord(t1, 0)` removes only the scalar part.
 
 # Examples
 ```julia-repl
